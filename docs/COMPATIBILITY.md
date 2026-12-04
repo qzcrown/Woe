@@ -15,6 +15,7 @@ Woe currently targets the **Gotify producer/client message path**, rather than b
 - Client WebSocket streaming
 - Multi-user/application/client management through Woe's API and Web UI
 - Markdown, extras, Unicode, and long message payloads, subject to the verification checklist below
+- Relative `paging.next` links for message pagination
 
 ### Not yet claimed as compatible
 
@@ -22,13 +23,22 @@ The following Gotify v3 features require separate verification or are outside Wo
 
 - OIDC configuration and external-client PKCE authorization
 - `GOTIFY_LOCALAUTH_ENABLED` behavior
-- Elevated-session requirements for security-sensitive administration
-- Gotify's token lifecycle behavior, including returning tokens only at creation/rotation time
-- Relative `paging.next` links in paginated message responses
-- Gotify v3 client-token security actions, such as token refresh/regeneration
+- Gotify's complete administration-session elevation model
+- Gotify v3 client-token security actions and lifecycle semantics
 - Gotify-specific administration UI, theme/settings pages, and plugin-management endpoints
 
 These differences do not block the normal producer workflow, but they should be documented before presenting Woe as a complete Gotify v3 server replacement.
+
+## Woe token visibility and lifecycle
+
+Woe intentionally supports two token generations:
+
+- **Enhanced tokens** (`gtfya.*` / `gtfyc.*`): the private credential is encrypted at rest. The public form is retained for identification and may be returned by the detail API. The private form is returned only when the token is created or rotated, and the UI masks it until the user explicitly reveals it.
+- **Legacy tokens** (`A...` / `C...` and older stored values): plaintext compatibility is retained, so the existing legacy value continues to be returned in the protected detail view. This is deliberate backward compatibility, not the recommended format for new users.
+
+For applications, list responses omit the token. For clients, list/detail responses use an empty token value. Detail responses are marked `private, no-store`. Application token rotation invalidates the previous token and returns the new enhanced private form once.
+
+This behavior is already covered by Woe's token visibility, token route, enhanced-token, and rotation tests. It is **not identical to Gotify v3's complete token-management contract**, so external client verification remains useful.
 
 ## Current Gotify development baseline
 
@@ -40,6 +50,19 @@ The latest official Gotify server release checked for this compatibility review 
 - a Let's Encrypt failure crash was fixed.
 
 Gotify v3.0 introduced additional compatibility-sensitive changes, including environment-based configuration, elevated client-token operations, relative pagination links, and stricter token lifecycle behavior. Consult the official [REST specification](https://github.com/gotify/server/blob/master/docs/spec.json) when adding or validating endpoints.
+
+## Automated compatibility coverage
+
+A real Gotify Android/CLI installation is not required for the server-side portion of P0. Woe already has deterministic tests for:
+
+- application and client token authentication and visibility;
+- enhanced versus legacy token forms;
+- token creation and rotation;
+- elevated client operations;
+- message pagination and relative `paging.next`;
+- priority handling and message response contracts.
+
+The remaining external-client portion should run in CI or a disposable test deployment. It should exercise Gotify Android/CLI, Uptime Kuma, Home Assistant, curl, WebSocket delivery, extras, and attachments against a deployed Woe instance. If no client environment is available, mark those rows **unverified**, rather than claiming failure or full compatibility.
 
 ## Test checklist
 
@@ -57,9 +80,9 @@ Before using Woe as a production replacement, verify:
 
 ## Recommended follow-up
 
-1. **P0:** Add an automated compatibility matrix for message creation, priorities, extras, WebSocket delivery, pagination, token lifecycle, and representative clients.
-2. **P1:** Add explicit API contract tests for Gotify v3 pagination and token/security semantics.
-3. **P1:** Keep OIDC and elevated-session administration as separate feature decisions. Do not copy Gotify's administration UI or deployment model unless Woe has a concrete user need.
+1. **P0:** Keep the deterministic server-side contract suite in CI and add a disposable deployed smoke-test job for representative clients when credentials/environments are available.
+2. **P1:** Keep the existing enhanced-token behavior and add explicit contract assertions for one-time private-form exposure, old-token invalidation, and security-sensitive elevation.
+3. **P1:** Treat OIDC and Gotify administration/session behavior as separate feature decisions. Do not copy Gotify's administration UI or deployment model unless Woe has a concrete user need.
 4. **P2:** Re-check the official Gotify release notes, REST specification, and security advisories on each Gotify release and update this document when a change affects Woe's claimed API surface.
 
 ## Known integration boundary
