@@ -1,0 +1,93 @@
+name: Gotify compatibility smoke test
+
+on:
+  workflow_dispatch:
+
+jobs:
+  smoke:
+    name: Deployed API smoke test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      WOE_BASE_URL: ${{ secrets.WOE_BASE_URL }}
+      WOE_APP_TOKEN: ${{ secrets.WOE_APP_TOKEN }}
+      WOE_CLIENT_TOKEN: ${{ secrets.WOE_CLIENT_TOKEN }}
+    steps:
+      - name: Validate required secrets
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "${WOE_BASE_URL}" || { echo "::error::WOE_BASE_URL is not configured"; exit 1; }
+          test -n "${WOE_APP_TOKEN}" || { echo "::error::WOE_APP_TOKEN is not configured"; exit 1; }
+          echo "Using ${WOE_BASE_URL%/}"
+
+      - name: Check health and version
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="${WOE_BASE_URL%/}"
+          curl --fail-with-body --silent --show-error --retry 3 "${base}/api/v1/health" | tee health.json
+          curl --fail-with-body --silent --show-error --retry 3 "${base}/api/v1/version" | tee version.json
+
+      - name: Verify application-token message creation
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="${WOE_BASE_URL%/}"
+          stamp="$(date -u +%Y%m%dT%H%M%SZ)"
+          body="$(jq -nc --arg stamp "$stamp" '{title:"GitHub Actions compatibility smoke test",message:("Woe smoke test " + $stamp),priority:5,extras:{"gotify::compatibility":{"source":"github-actions","run":"smoke"}}}')"
+          response="$(curl --fail-with-body --silent --show-error --retry 2 \
+            -X POST "${base}/api/v1/message" \
+            -H "X-Gotify-Key: ${WOE_APP_TOKEN}" \
+            -H "Content-Type: application/json" \
+            --data "$body")"
+          echo "$response" | jq .
+          echo "$response" | jq -e '
+            (.id | type == "number") and
+            (.appid | type == "number") and
+            (.priority == 5) and
+            (.extras["gotify::compatibility"].source == "github-actions")
+          '
+
+      - name: Verify Bearer application-token compatibility
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="${WOE_BASE_URL%/}"
+          body='{"title":"Bearer compatibility smoke test","message":"Bearer authentication works","priority":0}'
+          curl --fail-with-body --silent --show-error --retry 2 \
+            -X POST "${base}/api/v1/message" \
+            -H "Authorization: Bearer ${WOE_APP_TOKEN}" \
+            -H "Content-Type: application/json" \
+            --data "$body" | jq -e '(.id | type == "number") and (.priority == 0)'
+
+      - name: Verify invalid-token rejection
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="${WOE_BASE_URL%/}"
+          status="$(curl --silent --show-error --output /dev/null --write-out "%{http_code}" \
+            -X POST "${base}/api/v1/message" \
+            -H "X-Gotify-Key: invalid-smoke-token" \
+            -H "Content-Type: application/json" \
+            --data '{"message":"this request must be rejected"}')"
+          test "$status" = "401" || { echo "::error::Expected 401 for invalid token, got $status"; exit 1; }
+
+      - name: Verify client-token pagination (optional)
+        if: ${{ env.WOE_CLIENT_TOKEN != '' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="${WOE_BASE_URL%/}"
+          curl --fail-with-body --silent --show-error --retry 2 \
+            "${base}/api/v1/message?limit=20" \
+            -H "X-Gotify-Key: ${WOE_CLIENT_TOKEN}" | jq -e '
+              (.messages | type == "array") and
+              (.paging.size | type == "number") and
+              (.paging.limit | type == "number") and
+              ((.paging.next == null) or (.paging.next | startswith("/message?")))
+            '
+
+      - name: Report optional checks
+        if: ${{ env.WOE_CLIENT_TOKEN == '' }}
+        run: echo "WOE_CLIENT_TOKEN is not configured; client-token pagination was skipped."
