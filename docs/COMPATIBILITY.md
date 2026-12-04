@@ -64,6 +64,24 @@ A real Gotify Android/CLI installation is not required for the server-side porti
 
 The remaining external-client portion should run in CI or a disposable test deployment. It should exercise Gotify Android/CLI, Uptime Kuma, Home Assistant, curl, WebSocket delivery, extras, and attachments against a deployed Woe instance. If no client environment is available, mark those rows **unverified**, rather than claiming failure or full compatibility.
 
+### Deployed smoke test
+
+The manual GitHub Actions workflow [gotify-compatibility.yml](../.github/workflows/gotify-compatibility.yml) covers the deployable API portion without requiring a real Gotify installation. It verifies:
+
+- `/api/v1/health` and `/api/v1/version`;
+- message creation with `X-Gotify-Key`, priority 5, and extras;
+- message creation with `Authorization: Bearer`;
+- invalid-token rejection;
+- client-token pagination and relative `paging.next` when a client token is configured.
+
+Configure these repository secrets before running it from **Actions → Gotify compatibility smoke test → Run workflow**:
+
+- `WOE_BASE_URL`: deployed Woe URL, without a trailing slash;
+- `WOE_APP_TOKEN`: test application token;
+- `WOE_CLIENT_TOKEN`: optional test client token for pagination checks.
+
+The workflow does not claim to replace Android/CLI/Uptime Kuma/Home Assistant testing, and it does not publish secrets in logs.
+
 ## Test checklist
 
 Before using Woe as a production replacement, verify:
@@ -80,7 +98,7 @@ Before using Woe as a production replacement, verify:
 
 ## Recommended follow-up
 
-1. **P0:** Keep the deterministic server-side contract suite in CI and add a disposable deployed smoke-test job for representative clients when credentials/environments are available.
+1. **P0:** Keep the deterministic server-side contract suite in CI and run the deployed smoke-test workflow against a disposable or staging Woe instance.
 2. **P1:** Keep the existing enhanced-token behavior and add explicit contract assertions for one-time private-form exposure, old-token invalidation, and security-sensitive elevation.
 3. **P1:** Treat OIDC and Gotify administration/session behavior as separate feature decisions. Do not copy Gotify's administration UI or deployment model unless Woe has a concrete user need.
 4. **P2:** Re-check the official Gotify release notes, REST specification, and security advisories on each Gotify release and update this document when a change affects Woe's claimed API surface.
