@@ -1,41 +1,81 @@
 # Woe
 
-Gotify 兼容的自托管通知服务，运行在 Cloudflare Workers，提供消息 API、WebSocket、Web UI、用户/应用/客户端与插件管理。
+> 面向 Cloudflare Workers 的 Gotify 兼容通知服务：无需 VPS、无需 Docker，即可部署自己的消息 API、WebSocket 和 Web UI。
 
-## 部署与升级
+[![License](https://img.shields.io/github/license/qzcrown/Woe)](LICENSE) [![GitHub stars](https://img.shields.io/github/stars/qzcrown/Woe)](https://github.com/qzcrown/Woe/stargazers) [![Latest commit](https://img.shields.io/github/last-commit/qzcrown/Woe)](https://github.com/qzcrown/Woe/commits/main)
 
-完整步骤见 [部署指南](DEPLOY.md)，英文见 [English deployment guide](DEPLOY.en.md)。
+## 为什么选择 Woe？
 
-需要 Node.js ≥22.12、Cloudflare 账号、D1、R2、KV（配额覆盖存储 QUOTA_KV）、Images、Durable Object，以及 Webhooker 的 Plugin Jobs Queue 与插件主密钥。
+Woe 适合已经使用 Cloudflare、希望拥有私有通知服务、又不想维护 VPS 的开发者和小团队。
+
+- **Cloudflare 原生**：Worker、D1、R2、Durable Objects 和 Queues 组成完整服务。
+- **Gotify 兼容**：保留消息 API、Application Token、Client Token 和 WebSocket 使用方式。
+- **不仅是 API**：提供多用户 Web UI、应用/客户端管理、媒体存储和可扩展插件系统。
+- **适合自动化**：可接入脚本、CI/CD、监控、家庭实验室和 Webhook 工作流。
+
+## 功能
+
+- REST 消息 API 和实时 WebSocket 推送
+- 用户、应用、客户端和 Token 管理
+- Vue Web UI，支持中文和英文
+- R2 图片/媒体存储
+- 插件系统与异步 Plugin Jobs
+- Webhooker 和 Displayer 内置插件
+- D1 数据库、Drizzle ORM、迁移和升级流程
+- Workers 日志与 Traces 可观测性
+
+## 快速开始
+
+当前版本面向熟悉 Cloudflare 资源配置的用户。首次部署需要 Node.js ≥22.12、Cloudflare 账号、D1、R2、KV、Images、Durable Objects，以及启用插件时所需的 Queue 和密钥。
 
 ```bash
+git clone https://github.com/qzcrown/Woe.git
+cd Woe
 npm ci
 npm --prefix frontend ci
 npx wrangler login
 cp resources.json wrangler.resources.json
-# 先按 DEPLOY 修改 wrangler.resources.json 中的实际资源 ID/名称并设置 Secrets
+# 按 DEPLOY.md 填写 D1、R2、KV 和 Worker 名称
 npm run build:frontend
 npm run deploy
 ```
 
-部署不经由手写 `wrangler.toml`：`npm run wrangler -- <command>` 会按目标环境生成 `wrangler.generated.json` 后调用官方 Wrangler；`template.toml` 是按当前包集合确定性生成的只读示意（`node scripts/plugins/renderWranglerExample.mjs --check` 防漂移）。资源 ID/名称等运维参数集中在 `wrangler.resources.json`。
+部署完成后打开 `/setup`，使用引导凭据创建独立的日常管理员。引导账号只用于初始化，不能作为日常登录账号。
 
-默认部署需要 QUOTA_KV 作为配额覆盖存储；如启用声明 AI provider 能力的插件，按其契约补齐绑定。
+完整步骤见 [中文部署指南](DEPLOY.md) 或 [English deployment guide](DEPLOY.en.md)。
 
-## 首次初始化与认证
+## 第一个测试消息
 
-部署不会自动创建日常管理员。DEFAULT_ADMIN_USER（默认 admin）与 Secret DEFAULT_ADMIN_PASSWORD 只授权首次初始化；打开 /setup，填写引导凭据，再设置实际管理员账户。详见 [初始化管理员](DEPLOY.md#5-初始化管理员)。引导凭据不能用于日常登录；实际管理员不要同时使用与引导凭据完全相同的用户名和密码。
+创建 Application Token 后，可以使用以下请求验证 API：
 
-Basic 用于用户管理、提权与初始化。Application Token 用于发消息，Client Token 用于客户端与 /stream；Bearer 与 X-Gotify-Key 均受支持。新 token 的完整凭据只在创建/应用轮换响应中返回；应用列表不返回 token，详情返回存储形态（增强 token 为公钥形态）。
+```bash
+curl -X POST https://<your-domain>/api/v1/message \
+  -H 'X-Gotify-Key: <application-token>' \
+  -H 'Content-Type: application/json' \
+  -d '{"title":"Hello from Woe","message":"It works","priority":5}'
+```
 
-消息 priority 接受安全整数并保留原值；Web UI 按低≤0、普通1、高2、紧急≥3展示，手动控件提供0–3四档。缺省或 JSON null 使用应用默认值。
+成功创建消息不等于 Webhook 已送达。使用任务接口和下游接收端确认最终状态，详见部署指南。
 
-## 运维注意
+## 兼容性
 
-Webhooker 保存配置需要 PLUGIN_SECRET_MASTER_KEY，包括未填写 authToken 的配置。升级保留既有主密钥及版本，不要重新生成。新请求成功不等于 Webhook 已送达，应核对 job 状态和下游结果。
+Woe 的目标是兼容 Gotify 的常用服务端 API。建议在生产部署前阅读 [兼容性说明](docs/COMPATIBILITY.md)，并使用你的实际客户端验证 Token、消息优先级、WebSocket 和附件行为。
 
-新增插件不自动授权给非管理员用户；配置保存后还需启用。默认出站采用 HTTPS 与静态私网地址限制；Webhooker 放宽策略、secret 掩码和升级/回滚步骤见部署指南。
+## 资源与文档
 
-## License
+- [部署与升级](DEPLOY.md)
+- [English deployment and upgrade guide](DEPLOY.en.md)
+- [Gotify compatibility notes](docs/COMPATIBILITY.md)
+- [贡献指南](CONTRIBUTING.md)
+- [安全问题报告](SECURITY.md)
+- [变更记录](CHANGELOG.md)
+
+## 当前限制
+
+- Woe 依赖 Cloudflare 资源，费用和配额取决于你的 Cloudflare 账户、套餐和用量。
+- 当前默认部署路径包含较多资源，适合有 Cloudflare 运维经验的用户；更轻量的 Core 部署路径是后续优化方向。
+- Woe 不提供官方托管服务，生产环境请自行负责备份、密钥和域名。
+
+## 许可证
 
 [GPL-3.0-only](LICENSE)
