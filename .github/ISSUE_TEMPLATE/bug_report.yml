@@ -1,0 +1,40 @@
+---
+name: Bug report
+description: Report a reproducible problem with Woe.
+title: "bug: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Remove tokens, secrets, private URLs, and message content before submitting.
+  - type: input
+    id: version
+    attributes:
+      label: Woe version or commit
+      placeholder: v1.3.8 or commit SHA
+    validations:
+      required: true
+  - type: input
+    id: client
+    attributes:
+      label: Client or integration
+      placeholder: Gotify Android, Pulse, curl, etc.
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior and sanitized logs
+    validations:
+      required: true
