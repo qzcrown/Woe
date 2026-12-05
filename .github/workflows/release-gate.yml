@@ -1,0 +1,28 @@
+name: Release compatibility gate
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version being prepared, for example 1.4.0"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  compatibility:
+    name: Run compatibility smoke test
+    uses: ./.github/workflows/gotify-compatibility.yml
+    secrets: inherit
+
+  gate:
+    name: Release gate passed
+    needs: compatibility
+    runs-on: ubuntu-latest
+    steps:
+      - name: Confirm gate result
+        run: |
+          echo "Gotify compatibility gate passed for Woe v${{ inputs.version }}."
+          echo "Publish the GitHub Release manually after reviewing the smoke-test logs."
