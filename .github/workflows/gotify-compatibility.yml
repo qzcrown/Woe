@@ -2,6 +2,14 @@ name: Gotify compatibility smoke test
 
 on:
   workflow_dispatch:
+  workflow_call:
+    secrets:
+      WOE_BASE_URL:
+        required: true
+      WOE_APP_TOKEN:
+        required: true
+      WOE_CLIENT_TOKEN:
+        required: false
 
 jobs:
   smoke:
