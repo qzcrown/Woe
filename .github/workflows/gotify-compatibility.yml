@@ -3,6 +3,10 @@ name: Gotify compatibility smoke test
 on:
   workflow_dispatch:
   workflow_call:
+    inputs:
+      expected_version:
+        required: false
+        type: string
     secrets:
       WOE_BASE_URL:
         required: true
@@ -36,6 +40,13 @@ jobs:
           base="${WOE_BASE_URL%/}"
           curl --fail-with-body --silent --show-error --retry 3 "${base}/api/v1/health" | tee health.json
           curl --fail-with-body --silent --show-error --retry 3 "${base}/api/v1/version" | tee version.json
+          if [[ -n "${EXPECTED_VERSION}" ]]; then
+            actual_version="$(jq -r '.version // empty' version.json)"
+            test "${actual_version}" = "${EXPECTED_VERSION}" || {
+              echo "::error::Expected deployed version ${EXPECTED_VERSION}, got ${actual_version:-missing}"
+              exit 1
+            }
+          fi
 
       - name: Verify application-token message creation
         shell: bash
