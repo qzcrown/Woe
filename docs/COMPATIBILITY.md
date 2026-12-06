@@ -82,6 +82,8 @@ Configure these repository secrets before running it from **Actions → Gotify c
 
 The workflow does not claim to replace Android/CLI/Uptime Kuma/Home Assistant testing, and it does not publish secrets in logs.
 
+For release preparation, use the manual [release-gate.yml](../.github/workflows/release-gate.yml) workflow. It runs the reusable smoke test first and reports a passing gate; publish the GitHub Release manually only after the gate succeeds and the logs have been reviewed. The gate does not automatically publish releases.
+
 ## Test checklist
 
 Before using Woe as a production replacement, verify:
