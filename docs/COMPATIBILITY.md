@@ -80,7 +80,7 @@ Configure these repository secrets before running it from **Actions → Gotify c
 - `WOE_APP_TOKEN`: test application token;
 - `WOE_CLIENT_TOKEN`: optional test client token for pagination checks.
 
-The workflow does not claim to replace Android/CLI/Uptime Kuma/Home Assistant testing, and it does not publish secrets in logs.
+The workflow also checks `.version` from `/api/v1/version` when the release gate supplies the target version, so a staging deployment of a different version cannot silently pass. It does not claim to replace Android/CLI/Uptime Kuma/Home Assistant testing, and it does not publish secrets in logs.
 
 For release preparation, use the manual [release-gate.yml](../.github/workflows/release-gate.yml) workflow. It runs the reusable smoke test first and reports a passing gate; publish the GitHub Release manually only after the gate succeeds and the logs have been reviewed. The gate does not automatically publish releases.
 
