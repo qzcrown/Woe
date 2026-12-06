@@ -15,6 +15,9 @@ on:
       WOE_CLIENT_TOKEN:
         required: false
 
+# This workflow only calls the deployed Woe API; it does not need GITHUB_TOKEN access.
+permissions: {}
+
 jobs:
   smoke:
     name: Deployed API smoke test
