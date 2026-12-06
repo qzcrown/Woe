@@ -19,7 +19,7 @@ jobs:
     env:
       WOE_BASE_URL: ${{ secrets.WOE_BASE_URL }}
       WOE_APP_TOKEN: ${{ secrets.WOE_APP_TOKEN }}
-      WOE_CLIENT_TOKEN: ${{ secrets.WOE_CLIENT_TOKEN }}
+      WOE_CLIENT_TOKEN: ${{ secrets.WOE_CLIENT_TOKEN }}\n      EXPECTED_VERSION: ${{ inputs.expected_version }}
     steps:
       - name: Validate required secrets
         shell: bash
