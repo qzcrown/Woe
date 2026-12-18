@@ -1,18 +1,21 @@
 <template>
-  <div class="login-container">
-    <div class="login-card">
-      <div class="login-header">
-        <div class="brand-row">
-          <h1>{{ $t('login.title') }}</h1>
-          <span class="brand-stamp">{{ $t('login.selfHosted') }}</span>
+  <div class="auth-page">
+    <UiCard class="auth-slip" ticket>
+      <template #header>
+        <div class="slip-brand">
+          <span class="monogram" aria-hidden="true">W</span>
+          <div class="slip-brand-text">
+            <p class="slip-eyebrow">{{ $t('login.brandEyebrow') }}</p>
+            <h1 class="slip-title">{{ $t('login.title') }}</h1>
+          </div>
+          <span class="slip-stamp">{{ $t('login.selfHosted') }}</span>
         </div>
-        <p class="brand-eyebrow">{{ $t('login.brandEyebrow') }}</p>
-      </div>
+      </template>
 
-  <form @submit.prevent="handleLogin" class="login-form">
-        <div class="form-group">
-          <label for="username">{{ $t('common.username') }}</label>
-          <input
+      <form class="slip-form" @submit.prevent="handleLogin">
+        <UiField>
+          <label class="label" for="username">{{ $t('common.username') }}</label>
+          <UiInput
             id="username"
             v-model="username"
             type="text"
@@ -20,11 +23,11 @@
             :disabled="loading"
             :placeholder="$t('login.usernamePlaceholder')"
           />
-        </div>
+        </UiField>
 
-        <div class="form-group">
-          <label for="password">{{ $t('common.password') }}</label>
-          <input
+        <UiField>
+          <label class="label" for="password">{{ $t('common.password') }}</label>
+          <UiInput
             id="password"
             v-model="password"
             type="password"
@@ -32,19 +35,21 @@
             :disabled="loading"
             :placeholder="$t('login.passwordPlaceholder')"
           />
-        </div>
+        </UiField>
 
-        <div v-if="error" class="error-message">
+        <p v-if="error" class="banner banner-danger" role="alert">
           {{ error }}
-        </div>
+        </p>
 
-        <button type="submit" :disabled="loading" class="login-btn">
+        <UiButton type="submit" :loading="loading" block>
           {{ loading ? $t('login.loggingIn') : $t('common.login') }}
-        </button>
+        </UiButton>
       </form>
 
-      <p class="brand-foot">{{ $t('login.brandFoot') }}</p>
-    </div>
+      <template #footer>
+        <p class="slip-foot">{{ $t('login.brandFoot') }}</p>
+      </template>
+    </UiCard>
   </div>
 </template>
 
@@ -53,6 +58,10 @@ import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { useI18n } from 'vue-i18n'
+import UiButton from '@/components/ui/UiButton.vue'
+import UiCard from '@/components/ui/UiCard.vue'
+import UiField from '@/components/ui/UiField.vue'
+import UiInput from '@/components/ui/UiInput.vue'
 
 const router = useRouter()
 const authStore = useAuthStore()
@@ -90,171 +99,117 @@ const handleLogin = async () => {
 
 <style scoped>
 
-.login-container {
-  --login-dot: rgba(148, 163, 184, 0.38);
+.auth-page {
   min-height: 100vh;
   display: flex;
   align-items: center;
   justify-content: center;
-  background-color: var(--color-bg-secondary);
-  background-image: radial-gradient(var(--login-dot) 1px, transparent 1px);
-  background-size: 18px 18px;
-  padding: 1rem;
+  padding: var(--space-6) var(--space-4);
 }
 
-:global([data-theme="dark"] .login-container) {
-  --login-dot: rgba(94, 182, 208, 0.09);
-}
-
-.login-card {
-  position: relative;
-  background: var(--color-bg-primary);
-  padding: 2rem;
-  border-radius: 0.75rem;
-  border: 1px solid var(--color-border-primary);
-  box-shadow: var(--shadow-lg);
+.auth-slip {
   width: 100%;
-  max-width: 400px;
+  max-width: 420px;
+  box-shadow: var(--shadow-lg);
 }
 
-
-.login-card::before {
-  content: '';
-  position: absolute;
-  top: 10px;
-  left: 18px;
-  right: 18px;
-  border-top: 2px dashed var(--color-border-secondary);
-}
-
-.login-header {
-  margin-bottom: 1.75rem;
-}
-
-.brand-row {
+.slip-brand {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
+  gap: var(--space-3);
+  width: 100%;
 }
 
-.login-header h1 {
-  color: var(--color-text-primary);
-  font-size: 1.5rem;
-  font-weight: bold;
-  letter-spacing: 0.02em;
+.monogram {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-sm);
+  background-color: var(--accent);
+  color: var(--on-accent);
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.slip-brand-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.slip-eyebrow {
   margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.slip-title {
+  margin: 0;
+  font-size: var(--text-2xl);
+  font-weight: 600;
+  line-height: var(--leading-tight);
+  letter-spacing: var(--tracking-tight);
+  color: var(--ink-1);
 }
 
 
-.brand-stamp {
-  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
-  font-size: 0.625rem;
-  letter-spacing: 0.18em;
-  color: var(--color-primary);
-  border: 1.5px solid var(--color-primary);
-  border-radius: 0.25rem;
-  padding: 0.2rem 0.45rem;
-  transform: rotate(4deg);
-  opacity: 0.9;
+.slip-stamp {
+  margin-left: auto;
+  padding: 2px var(--space-2);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-xs);
+  color: var(--accent-strong);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
   white-space: nowrap;
+  transform: rotate(4deg);
 }
 
-.brand-eyebrow {
-  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
-  font-size: 0.625rem;
-  letter-spacing: 0.22em;
-  color: var(--color-text-tertiary);
-  margin: 0.5rem 0 0;
-}
-
-.login-form {
+.slip-form {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: var(--space-4);
 }
 
-.form-group {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
+.banner {
+  margin: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--line-1);
+  border-left-width: 3px;
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
 }
 
-.form-group label {
-  color: var(--color-text-secondary);
-  font-weight: 500;
-  font-size: 0.875rem;
+.banner-danger {
+  background-color: var(--tone-danger-bg);
+  border-left-color: var(--tone-danger);
+  color: var(--tone-danger-text);
 }
 
-.form-group input {
-  padding: 0.75rem;
-  border: 1px solid var(--color-border-secondary);
-  border-radius: 0.375rem;
-  font-size: 1rem;
-  background-color: var(--color-bg-primary);
-  color: var(--color-text-primary);
-  transition: border-color 0.2s, box-shadow 0.2s;
-}
-
-.form-group input:focus {
-  outline: none;
-  border-color: var(--color-border-focus);
-  box-shadow: 0 0 0 3px var(--color-primary-light);
-}
-
-.form-group input:disabled {
-  background-color: var(--color-bg-tertiary);
-  color: var(--color-text-tertiary);
-}
-
-.error-message {
-  color: var(--color-error);
-  font-size: 0.875rem;
-  text-align: center;
-  padding: 0.75rem;
-  background-color: var(--color-error-bg);
-  border: 1px solid var(--color-error);
-  border-radius: 0.375rem;
-}
-
-.login-btn {
-  padding: 0.75rem 1.5rem;
-  background-color: var(--color-primary);
-  color: var(--color-text-inverse);
-  border: none;
-  border-radius: 0.375rem;
-  font-size: 1rem;
-  font-weight: 500;
-  cursor: pointer;
-  transition: background-color 0.2s;
-}
-
-.login-btn:hover:not(:disabled) {
-  background-color: var(--color-primary-hover);
-}
-
-.login-btn:disabled {
-  background-color: var(--color-text-muted);
-  cursor: not-allowed;
-}
-
-.brand-foot {
-  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
-  font-size: 0.625rem;
-  letter-spacing: 0.14em;
-  color: var(--color-text-tertiary);
-  margin: 1.5rem 0 0;
-  padding-top: 0.75rem;
-  border-top: 1px solid var(--color-border-primary);
+.slip-foot {
+  margin: 0 auto 0 0;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--ink-3);
 }
 
 @media (max-width: 480px) {
-  .login-card {
-    padding: 1.5rem;
-  }
-
-  .login-header h1 {
-    font-size: 1.35rem;
+  .slip-stamp {
+    display: none;
   }
 }
 </style>

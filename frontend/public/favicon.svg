@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Paper Dispatch 字标：陶土圆角方章 + 深墨 W（对齐 .monogram：--accent 底 + --on-accent 字） -->
+  <rect width="64" height="64" rx="14" fill="#d97757"/>
+  <text x="32" y="45" font-family="Poppins, 'Helvetica Neue', Arial, sans-serif" font-size="38" font-weight="700" text-anchor="middle" fill="#141413">W</text>
+</svg>

@@ -10,33 +10,31 @@
       :class="{ 'image-hidden': !imageLoaded || imageError }"
     />
     <div v-if="!hasImage" class="icon-placeholder">
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-        <path d="M12 2L2 7l10 5 10-5-10 5z"></path>
-        <path d="M2 17l10 5 10-5M2 12l10 5 10-5"></path>
-      </svg>
-    </div>
-
-    <div v-if="showUploadOverlay" class="upload-overlay" @click="triggerFileInput">
-      <div class="upload-content">
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-          <polyline points="17 8 12 3 7 8"></polyline>
-          <line x1="12" y1="3" x2="12" y2="15"></line>
-        </svg>
-        <span>{{ uploading ? $t('common.uploading') : $t('common.changeIcon') }}</span>
-      </div>
+      <Package :size="glyphSize" aria-hidden="true" />
     </div>
 
     <button
+      v-if="showUploadOverlay"
+      type="button"
+      class="upload-overlay"
+      :aria-label="uploading ? $t('common.uploading') : $t('common.changeIcon')"
+      @click="triggerFileInput"
+    >
+      <div class="upload-content">
+        <Upload :size="18" aria-hidden="true" />
+        <span aria-hidden="true">{{ uploading ? $t('common.uploading') : $t('common.changeIcon') }}</span>
+      </div>
+    </button>
+
+    <button
       v-if="showDeleteButton && hasImage"
+      type="button"
       @click="deleteImage"
       class="delete-button"
       :title="$t('common.deleteIcon')"
+      :aria-label="$t('common.deleteIcon')"
     >
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-        <line x1="18" y1="6" x2="6" y2="18"></line>
-        <line x1="6" y1="6" x2="18" y2="18"></line>
-      </svg>
+      <X :size="12" aria-hidden="true" />
     </button>
 
     <input
@@ -52,6 +50,7 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { Package, Upload, X } from '@lucide/vue'
 import { useConfirmDialog } from '@/composables/useConfirmDialog'
 import { useAlert } from '@/composables/useAlert'
 import { resolveMediaUrl } from '@/utils/mediaUrl'
@@ -98,6 +97,13 @@ const hasImage = computed(() => {
 })
 
 const imageSrc = computed(() => resolveMediaUrl(props.icon))
+
+
+const glyphSize = computed(() => {
+  if (props.size === 'small') return 18
+  if (props.size === 'large') return 32
+  return 24
+})
 
 const triggerFileInput = () => {
   if (props.uploading) return
@@ -152,14 +158,17 @@ const deleteImage = async () => {
 </script>
 
 <style scoped>
+
 .plugin-icon {
   position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 8px;
   overflow: hidden;
-  background-color: var(--color-bg-hover);
+  border: 1px solid var(--line-1);
+  border-radius: var(--radius-md);
+  background-color: var(--paper-sunken);
+  color: var(--ink-3);
   transition: var(--transition-interactive);
 }
 
@@ -197,58 +206,76 @@ const deleteImage = async () => {
   justify-content: center;
   width: 100%;
   height: 100%;
-  color: var(--color-text-muted);
+  color: var(--ink-3);
+}
+
+.has-image {
+  background-color: var(--paper-surface);
 }
 
 .upload-overlay {
   position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background-color: var(--color-overlay);
+  inset: 0;
   display: flex;
   align-items: center;
   justify-content: center;
+  border: none;
+  background-color: var(--color-overlay);
+
+  color: var(--on-overlay);
   opacity: 0;
-  transition: opacity 0.2s;
   cursor: pointer;
+  transition: opacity 0.2s;
 }
 
-.plugin-icon:hover .upload-overlay {
+.plugin-icon:hover .upload-overlay,
+.upload-overlay:focus-visible {
   opacity: 1;
+}
+
+
+@media (hover: none) {
+  .upload-overlay {
+    opacity: 0.85;
+  }
+
+  .delete-button {
+    opacity: 1;
+  }
 }
 
 .upload-content {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.5rem;
-  color: var(--color-text-inverse);
-  font-size: 0.875rem;
+  gap: var(--space-1);
+  font-family: var(--font-display);
+  font-size: var(--text-xs);
   font-weight: 500;
+  color: var(--color-text-inverse);
 }
 
 .delete-button {
   position: absolute;
-  top: -8px;
-  right: -8px;
-  width: 24px;
-  height: 24px;
-  background-color: var(--color-error);
-  color: var(--color-text-inverse);
-  border: 2px solid var(--color-text-inverse);
-  border-radius: 50%;
+  top: var(--space-1);
+  right: var(--space-1);
   display: flex;
   align-items: center;
   justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 1px solid var(--paper-surface);
+  border-radius: var(--radius-pill);
+  background-color: var(--tone-danger);
+  color: var(--color-text-inverse);
   cursor: pointer;
   opacity: 0;
   transition: opacity 0.2s, background-color 0.2s;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
 }
 
-.plugin-icon:hover .delete-button {
+.plugin-icon:hover .delete-button,
+.delete-button:focus-visible {
   opacity: 1;
 }
 
@@ -258,9 +285,5 @@ const deleteImage = async () => {
 
 .file-input {
   display: none;
-}
-
-.has-image {
-  background-color: transparent;
 }
 </style>

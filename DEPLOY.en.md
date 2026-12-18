@@ -1,6 +1,6 @@
 # Woe Deployment Guide
 
-Run this guide from the root of the selected release source.
+This guide covers the public package containing displayer and Webhooker. Run commands at the root of the actual release source. Generic AI/quota/push frameworks remain, but AI Tagger, vendor push implementations and their dedicated frontend controls are excluded.
 
 ## 1. Create resources
 

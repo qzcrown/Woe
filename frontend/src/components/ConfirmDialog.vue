@@ -10,22 +10,22 @@
     >
       <template #title>
         <div class="confirm-dialog-header">
-          <div class="icon-wrapper">
-            <svg v-if="type === 'warning'" class="icon warning" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <div class="icon-disc" :class="`is-${tone}`">
+            <svg v-if="tone === 'warning'" class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
               <line x1="12" y1="9" x2="12" y2="13"></line>
               <circle cx="12" cy="17" r="1" fill="currentColor" stroke="none"></circle>
             </svg>
-            <svg v-else-if="type === 'danger' || type === 'error'" class="icon danger" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <svg v-else-if="tone === 'danger'" class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <circle cx="12" cy="12" r="10"></circle>
               <line x1="15" y1="9" x2="9" y2="15"></line>
               <line x1="9" y1="9" x2="15" y2="15"></line>
             </svg>
-            <svg v-else-if="type === 'success'" class="icon success" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <svg v-else-if="tone === 'success'" class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <circle cx="12" cy="12" r="10"></circle>
               <polyline points="9 12 12 15 16 10"></polyline>
             </svg>
-            <svg v-else class="icon info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <svg v-else class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <circle cx="12" cy="12" r="10"></circle>
               <line x1="12" y1="16" x2="12" y2="12"></line>
               <line x1="12" y1="8" x2="12.01" y2="8"></line>
@@ -43,19 +43,22 @@
         <div class="confirm-dialog-footer" :class="{ 'is-alert': isAlert }">
           <button
             v-if="!isAlert"
-            @click="handleCancel"
+            type="button"
             class="btn btn-secondary"
             :disabled="loading"
+            @click="handleCancel"
           >
             {{ displayCancelText }}
           </button>
           <button
-            @click="handleConfirm"
+            type="button"
             class="btn btn-primary"
             :class="confirmTypeClass"
             :disabled="loading"
+            :aria-busy="loading ? 'true' : undefined"
+            @click="handleConfirm"
           >
-            <LoadingSpinner v-if="loading" size="small" variant="dots" />
+            <LoadingSpinner v-if="loading" class="btn-spinner" size="small" variant="dots" />
             <span v-else>{{ displayConfirmText }}</span>
           </button>
         </div>
@@ -105,6 +108,14 @@ const emit = defineEmits<Emits>()
 const { t } = useI18n()
 
 const isAlert = computed(() => props.mode === 'alert')
+
+
+const tone = computed(() => {
+  if (props.type === 'warning') return 'warning'
+  if (props.type === 'danger' || props.type === 'error') return 'danger'
+  if (props.type === 'success') return 'success'
+  return 'info'
+})
 
 
 const defaultTitle = computed(() => {
@@ -170,7 +181,7 @@ watch(() => props.visible, (newVal) => {
 <style scoped>
 
 .confirm-dialog-shell {
-  --modal-backdrop-padding: 1rem;
+  --modal-backdrop-padding: var(--space-4);
   --modal-header-padding: 0;
   --modal-header-border: none;
   --modal-body-padding: 0;
@@ -184,61 +195,80 @@ watch(() => props.visible, (newVal) => {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 1.5rem 1.5rem 1rem;
+  gap: var(--space-3);
+  padding: var(--space-6) var(--space-6) var(--space-3);
 }
 
-.icon-wrapper {
-  margin-bottom: 0.75rem;
+
+.icon-disc {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border: 1px solid var(--line-1);
+  border-radius: var(--radius-pill);
+  background-color: var(--tone-info-bg);
+  color: var(--tone-info);
+}
+
+.icon-disc.is-warning {
+  background-color: var(--tone-warning-bg);
+  color: var(--tone-warning);
+}
+
+.icon-disc.is-danger {
+  background-color: var(--tone-danger-bg);
+  color: var(--tone-danger);
+}
+
+.icon-disc.is-success {
+  background-color: var(--tone-success-bg);
+  color: var(--tone-success);
 }
 
 .icon {
-  width: 48px;
-  height: 48px;
-}
-
-.icon.warning {
-  color: var(--color-warning);
-}
-
-.icon.danger {
-  color: var(--color-error);
-}
-
-.icon.success {
-  color: var(--color-success);
-}
-
-.icon.info {
-  color: var(--color-info);
+  width: 24px;
+  height: 24px;
 }
 
 .confirm-dialog-title {
-  font-size: 1.25rem;
-  font-weight: 600;
-  color: var(--color-text-primary);
   margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: 600;
+  line-height: var(--leading-snug);
+  letter-spacing: var(--tracking-tight);
+  color: var(--ink-1);
   text-align: center;
 }
 
 .confirm-dialog-body {
-  padding: 0 1.5rem 1.5rem;
+  padding: 0 var(--space-6) var(--space-6);
 }
 
 .confirm-dialog-message {
-  font-size: 0.9375rem;
-  color: var(--color-text-secondary);
-  line-height: 1.5;
-  text-align: center;
   margin: 0;
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  line-height: var(--leading-relaxed);
+  color: var(--ink-2);
+  text-align: center;
 }
+
 
 .confirm-dialog-footer {
   flex: 1;
   display: flex;
-  gap: 0.75rem;
-  padding: 1rem 1.5rem;
-  border-top: 1px solid var(--color-border-primary);
-  background-color: var(--color-bg-tertiary);
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-6);
+  border-top: 1px solid var(--line-1);
+  background-color: var(--paper-sunken);
+}
+
+.confirm-dialog-footer .btn {
+  flex: 1;
+  min-height: 40px;
 }
 
 
@@ -248,72 +278,43 @@ watch(() => props.visible, (newVal) => {
 
 .confirm-dialog-footer.is-alert .btn {
   flex: 0 0 auto;
-  padding: 0.625rem 2rem;
-  min-width: 100px;
+  min-width: 120px;
+  padding: 0 var(--space-8);
 }
 
-.btn {
-  flex: 1;
-  padding: 0.625rem 1rem;
-  border: none;
-  border-radius: 0.375rem;
-  font-size: 0.875rem;
-  font-weight: 500;
-  cursor: pointer;
-  transition: var(--transition-interactive);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 40px;
-}
 
-.btn:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
 
-.btn-secondary {
-  background-color: var(--color-bg-primary);
-  color: var(--color-text-secondary);
-  border: 1px solid var(--color-border-secondary);
-}
-
-.btn-secondary:hover:not(:disabled) {
-  background-color: var(--color-bg-hover);
-  border-color: var(--color-border-primary);
-}
-
-.btn-primary {
+.confirm-dialog-footer .btn-warning {
+  background-color: var(--tone-warning-strong);
+  border-color: var(--tone-warning-strong);
   color: var(--color-text-inverse);
-  background-color: var(--color-primary);
 }
 
-.btn-primary:hover:not(:disabled) {
-  background-color: var(--color-primary-hover);
+.confirm-dialog-footer .btn-warning:hover:not(:disabled) {
+  background-color: var(--tone-warning-strong-hover);
+  border-color: var(--tone-warning-strong-hover);
 }
 
-.btn-primary.btn-warning {
-  background-color: var(--color-warning);
+.confirm-dialog-footer .btn-danger {
+  background-color: var(--tone-danger);
+  border-color: var(--tone-danger);
+  color: var(--color-text-inverse);
 }
 
-.btn-primary.btn-warning:hover:not(:disabled) {
-  background-color: var(--color-warning-hover);
-}
-
-.btn-primary.btn-danger {
-  background-color: var(--color-error);
-}
-
-.btn-primary.btn-danger:hover:not(:disabled) {
+.confirm-dialog-footer .btn-danger:hover:not(:disabled) {
   background-color: var(--color-error-hover);
+  border-color: var(--color-error-hover);
 }
 
-.btn-primary.btn-success {
-  background-color: var(--color-success);
+.confirm-dialog-footer .btn-success {
+  background-color: var(--tone-success);
+  border-color: var(--tone-success);
+  color: var(--color-text-inverse);
 }
 
-.btn-primary.btn-success:hover:not(:disabled) {
+.confirm-dialog-footer .btn-success:hover:not(:disabled) {
   background-color: var(--color-success-hover);
+  border-color: var(--color-success-hover);
 }
 
 
@@ -338,12 +339,21 @@ watch(() => props.visible, (newVal) => {
   opacity: 0;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .confirm-dialog-enter-active,
+  .confirm-dialog-leave-active,
+  .confirm-dialog-enter-active :deep(.modal-container),
+  .confirm-dialog-leave-active :deep(.modal-container) {
+    transition: none;
+  }
+}
+
 @media (max-width: 640px) {
   .confirm-dialog-footer {
     flex-direction: column;
   }
 
-  .btn {
+  .confirm-dialog-footer .btn {
     width: 100%;
   }
 }

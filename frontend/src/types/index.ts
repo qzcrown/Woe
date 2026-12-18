@@ -189,6 +189,8 @@ export interface Client {
   deviceModel?: string | null
 
   elevatedUntil?: string | null
+
+  readonly createdAt?: string | null
   readonly lastUsed?: string
 }
 

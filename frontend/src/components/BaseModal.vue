@@ -128,16 +128,23 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
+
 .modal-backdrop {
   position: fixed;
   inset: 0;
   background: var(--color-overlay);
+
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 1000;
+  z-index: var(--z-modal);
 
   padding: var(--modal-backdrop-padding, 0);
+
+
+  animation: modal-backdrop-in 180ms ease backwards;
 }
 
 .modal-container {
@@ -147,12 +154,14 @@ onBeforeUnmount(() => {
   max-height: min(90vh, calc(100vh - 2rem));
 
   max-height: min(90dvh, calc(100dvh - 2rem));
-  background: var(--color-bg-primary);
-  border-radius: 0.75rem;
-  box-shadow: var(--shadow-lg);
+  background-color: var(--paper-surface);
+  border: 1px solid var(--line-1);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
   overflow: hidden;
   display: flex;
   flex-direction: column;
+  animation: modal-slip-in 220ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 
 
@@ -161,8 +170,9 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: var(--modal-header-padding, 1rem 1.25rem);
-  border-bottom: var(--modal-header-border, 1px dashed var(--color-border-secondary));
+  gap: var(--space-3);
+  padding: var(--modal-header-padding, var(--space-4) var(--space-5));
+  border-bottom: var(--modal-header-border, 1px dashed var(--line-2));
 
   flex-shrink: 0;
 }
@@ -172,14 +182,14 @@ onBeforeUnmount(() => {
 
   min-height: 0;
   overflow-y: auto;
-  padding: var(--modal-body-padding, 1rem 1.25rem);
+  padding: var(--modal-body-padding, var(--space-5));
 }
 
 
 
 .modal-body {
   scrollbar-width: thin;
-  scrollbar-color: var(--color-border-secondary) transparent;
+  scrollbar-color: var(--line-2) transparent;
 }
 
 .modal-body::-webkit-scrollbar {
@@ -187,42 +197,77 @@ onBeforeUnmount(() => {
 }
 
 .modal-body::-webkit-scrollbar-thumb {
-  background: var(--color-border-secondary);
-  border-radius: 3px;
+  background: var(--line-2);
+  border-radius: var(--radius-pill);
 }
 
 .modal-body::-webkit-scrollbar-thumb:hover {
-  background: var(--color-text-muted);
+  background: var(--line-3);
 }
 
 .modal-footer {
   display: flex;
   justify-content: flex-end;
-  gap: 0.5rem;
-  padding: var(--modal-footer-padding, 0.75rem 1.25rem);
-  border-top: var(--modal-footer-border, 1px solid var(--color-border-primary));
-  background: var(--modal-footer-bg, transparent);
+  gap: var(--space-2);
+  padding: var(--modal-footer-padding, var(--space-3) var(--space-5));
+  border-top: var(--modal-footer-border, 1px solid var(--line-1));
+  background: var(--modal-footer-bg, var(--paper-sunken));
   flex-shrink: 0;
 }
 
+
 .close-btn {
-  width: 24px;
-  height: 24px;
-  background: transparent;
-  border: none;
-  cursor: pointer;
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: var(--color-text-tertiary);
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background-color: transparent;
+  color: var(--ink-3);
+  cursor: pointer;
+  transition: var(--transition-interactive);
 }
 
 .close-btn:hover {
-  color: var(--color-text-primary);
+  background-color: var(--paper-hover);
+  color: var(--ink-1);
 }
 
 .close-btn:focus-visible {
-  outline: 2px solid var(--color-primary);
+  outline: 2px solid var(--color-border-focus);
   outline-offset: 2px;
+}
+
+@keyframes modal-backdrop-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes modal-slip-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .modal-backdrop,
+  .modal-container {
+    animation: none;
+  }
 }
 </style>

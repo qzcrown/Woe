@@ -20,6 +20,24 @@ This entry summarizes the v1.3.8 source release. Publish a GitHub Release after 
 - Backend, frontend, type, i18n, migration-index, Worker dry-run, plugin, and source/build-artifact checks passed during release preparation.
 - Real cloud deployment and manual browser acceptance must still be verified for each operator's account and resources.
 
+## v1.3.9
+
+This entry summarizes the v1.3.9 source release.
+
+### Highlights
+
+- Reworked the Web UI with the Paper Dispatch design system: token-driven theming, refreshed dark mode, and accessibility improvements.
+- Kept the gotify-compatible API surface unchanged; no migrations were introduced in this release.
+
+## v1.3.10
+
+This entry summarizes the v1.3.10 source release.
+
+### Highlights
+
+- Added the gotify-compatible `/mcp` endpoint (Model Context Protocol, streamable HTTP in stateless JSON mode) exposing a single `send_message` tool that creates messages through the same pipeline as `POST /message`.
+- Application-token-only access matching gotify's `RequireApplicationToken` semantics; enabled by default, mounted at the root path only.
+
 ## Unreleased
 
 - Improve the Core/minimal deployment path.

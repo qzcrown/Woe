@@ -1,32 +1,45 @@
 <template>
   <BaseModal v-if="show && active" max-width="500px" @close="close">
     <template #title>
-      <h2 class="title">{{ $t('plugins.addPlugin') }}</h2>
+      <div class="slip-heading">
+        <p class="ds-eyebrow">{{ $t('plugins.createEyebrow') }}</p>
+        <h2 class="modal-title">{{ $t('plugins.addPlugin') }}</h2>
+      </div>
     </template>
-        <div class="form-group">
-          <label for="plugin-type">{{ $t('plugins.type') }}</label>
-          <select id="plugin-type" v-model="selectedType" :disabled="loadingTypes">
-            <option v-for="type in availableTypes" :key="type.value" :value="type.value">
-              {{ type.label }}
-            </option>
-          </select>
-        </div>
-        <div class="form-group">
-          <label for="plugin-name">{{ $t('plugins.name') }}</label>
-          <input
-            id="plugin-name"
-            v-model="name"
-            type="text"
-            :placeholder="$t('plugins.namePlaceholder')"
-            @keyup.enter="submit"
-          />
-        </div>
+
+    <div class="form">
+      <UiField :label="$t('plugins.type')" :hint="loadingTypes ? $t('common.loading') : undefined">
+        <UiSelect v-model="selectedType" :disabled="loadingTypes">
+          <option v-for="type in availableTypes" :key="type.value" :value="type.value">
+            {{ type.label }}
+          </option>
+        </UiSelect>
+      </UiField>
+      <p v-if="!loadingTypes && availableTypes.length === 0" class="error-text" role="alert">
+        {{ $t('plugins.noAvailableTypes') }}
+      </p>
+
+      <UiField :label="$t('plugins.name')" :error="nameError">
+        <UiInput
+          v-model="name"
+          type="text"
+          :placeholder="$t('plugins.namePlaceholder')"
+          @keyup.enter="submit"
+        />
+      </UiField>
+    </div>
+
     <template #footer>
-      <button @click="close" class="cancel-btn">{{ $t('common.cancel') }}</button>
-      <button @click="submit" :disabled="!name || creating" class="submit-btn">
-        <LoadingSpinner v-if="creating" size="small" variant="dots" />
-        <span v-else>{{ $t('common.create') }}</span>
-      </button>
+      <UiButton variant="secondary" @click="close">{{ $t('common.cancel') }}</UiButton>
+      <UiButton
+        class="submit-btn"
+        variant="accent"
+        :loading="creating"
+        :disabled="!name || !selectedType"
+        @click="submit"
+      >
+        {{ $t('common.create') }}
+      </UiButton>
     </template>
   </BaseModal>
 </template>
@@ -34,8 +47,11 @@
 <script setup lang="ts">
 import { ref, watch, onUnmounted } from 'vue'
 import { useI18n } from 'vue-i18n'
-import LoadingSpinner from './LoadingSpinner.vue'
 import BaseModal from './BaseModal.vue'
+import UiButton from '@/components/ui/UiButton.vue'
+import UiField from '@/components/ui/UiField.vue'
+import UiInput from '@/components/ui/UiInput.vue'
+import UiSelect from '@/components/ui/UiSelect.vue'
 import { pluginApi } from '@/services/api'
 import { createPluginUiHost, type PluginUiHost } from '@/plugins/host'
 
@@ -58,9 +74,11 @@ const selectedType = ref('')
 const name = ref('')
 const creating = ref(false)
 
+const nameError = ref('')
+
 const active = ref(false)
 let host: PluginUiHost | undefined
-const reset = () => { active.value = false; name.value = ''; selectedType.value = ''; availableTypes.value = []; creating.value = false; loadingTypes.value = false }
+const reset = () => { active.value = false; name.value = ''; selectedType.value = ''; availableTypes.value = []; creating.value = false; loadingTypes.value = false; nameError.value = '' }
 watch(() => [props.show, props.targetUserId] as const, async ([open, owner]) => {
   host?.dispose(); reset()
   if (!open) return
@@ -79,10 +97,15 @@ onUnmounted(() => host?.dispose())
 const close = () => { host?.dispose(); reset(); emit('close') }
 const submit = async () => {
   const current = host; const owner = props.targetUserId
-  if (!current?.isCurrent() || !name.value || creating.value) return
+  if (!current?.isCurrent() || creating.value) return
+
+  const trimmedName = name.value.trim()
+  if (!trimmedName) { nameError.value = t('plugins.nameRequired'); return }
+  if (!selectedType.value) return
+  nameError.value = ''
   creating.value = true
   try {
-    await pluginApi.createPlugin(selectedType.value, name.value, owner, current.requestOptions)
+    await pluginApi.createPlugin(selectedType.value, trimmedName, owner, current.requestOptions)
     if (!current.isCurrent()) return
     current.notify.success(t('plugins.createSuccess')); emit('created'); close()
   } catch (err) { current.notify.error(err, t('plugins.createError')) }
@@ -91,82 +114,22 @@ const submit = async () => {
 </script>
 
 <style scoped>
-.title { margin: 0; font-size: 1.25rem; font-weight: 600; color: var(--color-text-primary); }
+.slip-heading {
+  min-width: 0;
+}
 
-.form-group {
+.modal-title {
+  margin: 0;
+  font-size: var(--text-xl);
+  font-weight: 600;
+  line-height: var(--leading-snug);
+  letter-spacing: var(--tracking-tight);
+  color: var(--ink-1);
+}
+
+.form {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
-  margin-bottom: 1rem;
-}
-
-.form-group label {
-  font-size: 0.875rem;
-  font-weight: 500;
-  color: var(--color-text-secondary);
-}
-
-.form-group input,
-.form-group select {
-  padding: 0.625rem;
-  border: 1px solid var(--color-border-secondary);
-  border-radius: 0.375rem;
-  font-size: 0.875rem;
-  background-color: var(--color-bg-primary);
-  color: var(--color-text-primary);
-  transition: var(--transition-interactive);
-}
-
-.form-group input:focus,
-.form-group select:focus {
-  outline: none;
-  border-color: var(--color-border-focus);
-  box-shadow: 0 0 0 3px var(--color-primary-light);
-}
-
-.modal-footer {
-  display: flex;
-  justify-content: flex-end;
-  gap: 0.75rem;
-  padding: 1rem 1.5rem;
-  border-top: 1px solid var(--color-border-primary);
-}
-
-.cancel-btn {
-  padding: 0.5rem 1rem;
-  background: var(--color-bg-hover);
-  border: none;
-  border-radius: 0.375rem;
-  cursor: pointer;
-  font-weight: 500;
-  color: var(--color-text-secondary);
-  transition: var(--transition-interactive);
-}
-
-.cancel-btn:hover {
-  background: var(--color-bg-active);
-}
-
-.submit-btn {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.5rem 1rem;
-  background: var(--color-primary);
-  color: var(--color-text-inverse);
-  border: none;
-  border-radius: 0.375rem;
-  cursor: pointer;
-  font-weight: 500;
-  transition: var(--transition-interactive);
-}
-
-.submit-btn:hover:not(:disabled) {
-  background: var(--color-primary-hover);
-}
-
-.submit-btn:disabled {
-  opacity: 0.7;
-  cursor: not-allowed;
+  gap: var(--space-4);
 }
 </style>

@@ -1,114 +1,115 @@
 <template>
   <Layout>
     <div class="dashboard">
-      <h1 class="page-title">{{ $t('common.dashboard') }}</h1>
+      <UiPageHeader
+        :eyebrow="$t('dashboard.eyebrow')"
+        :title="$t('common.dashboard')"
+        :subtitle="$t('dashboard.subtitle')"
+      />
+
 
       <div class="stats-grid">
-        <div class="stat-card">
-          <div class="stat-icon">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-              <rect x="2" y="4" width="20" height="16" rx="2"/>
-              <path d="m22 7-10 5L2 7"/>
-            </svg>
-          </div>
-          <div class="stat-content">
-            <h3>{{ stats.messages }}</h3>
-            <p>{{ $t('common.messages') }}</p>
-          </div>
-        </div>
+        <UiStat :label="$t('common.messages')" :value="stats.messages" tone="accent">
+          <template #icon>
+            <Mail :size="18" aria-hidden="true" />
+          </template>
+        </UiStat>
 
-        <div class="stat-card">
-          <div class="stat-icon">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-              <rect x="3" y="3" width="18" height="18" rx="2"/>
-              <path d="M3 9h18"/>
-              <path d="M9 21V9"/>
-            </svg>
-          </div>
-          <div class="stat-content">
-            <h3>{{ stats.applications }}</h3>
-            <p>{{ $t('common.applications') }}</p>
-          </div>
-        </div>
+        <UiStat :label="$t('common.applications')" :value="stats.applications" tone="info">
+          <template #icon>
+            <AppWindow :size="18" aria-hidden="true" />
+          </template>
+        </UiStat>
 
-        <div class="stat-card">
-          <div class="stat-icon">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-              <rect x="2" y="6" width="20" height="12" rx="2"/>
-              <path d="M6 12h4m-4 4h8"/>
-            </svg>
-          </div>
-          <div class="stat-content">
-            <h3>{{ stats.clients }}</h3>
-            <p>{{ $t('common.clients') }}</p>
-          </div>
-        </div>
+        <UiStat :label="$t('common.clients')" :value="stats.clients" tone="success">
+          <template #icon>
+            <Smartphone :size="18" aria-hidden="true" />
+          </template>
+        </UiStat>
 
-        <div v-if="authStore.user?.admin" class="stat-card">
-          <div class="stat-icon">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
-              <circle cx="12" cy="7" r="4"/>
-            </svg>
-          </div>
-          <div class="stat-content">
-            <h3>{{ stats.users }}</h3>
-            <p>{{ $t('common.users') }}</p>
-          </div>
-        </div>
+        <UiStat v-if="authStore.user?.admin" :label="$t('common.users')" :value="stats.users" tone="warning">
+          <template #icon>
+            <Users :size="18" aria-hidden="true" />
+          </template>
+        </UiStat>
       </div>
 
       <div class="dashboard-grid">
-        <div class="dashboard-section">
-          <div class="section-header">
-            <h2>{{ $t('dashboard.recentMessages') }}</h2>
-            <router-link to="/messages" class="view-all">{{ $t('dashboard.viewAll') }}</router-link>
-          </div>
-          <div class="messages-list">
-            <div v-for="message in recentMessages" :key="message.id" class="message-item" @click="openMessageDetail(message)">
-              <div class="message-header">
-                <h4>{{ message.title }}</h4>
-                <span class="message-time" :title="formatDateTime(message.date)">{{ formatRelativeTime(message.date) }}</span>
+
+        <UiSection class="recent-section" :title="$t('dashboard.recentMessages')">
+          <template #actions>
+            <UiButton to="/messages" variant="ghost" size="sm">
+              {{ $t('dashboard.viewAll') }}
+            </UiButton>
+          </template>
+
+          <div class="slip-list">
+            <article
+              v-for="message in recentMessages"
+              :key="message.id"
+              class="card slip"
+              :class="`card-stripe-${stripeTone(message.priority)}`"
+              tabindex="0"
+              role="button"
+              :aria-label="message.title || $t('dashboard.recentMessages')"
+              @click="openMessageDetail(message)"
+              @keydown.enter.prevent="openMessageDetail(message)"
+              @keydown.space.prevent="openMessageDetail(message)"
+            >
+              <div class="slip-head">
+                <h3 class="slip-title">{{ message.title }}</h3>
+                <span class="slip-time" :title="formatDateTime(message.date)">
+                  {{ formatRelativeTime(message.date) }}
+                </span>
               </div>
-              <p class="message-content">{{ message.message }}</p>
+              <p class="slip-preview">{{ message.message }}</p>
               <div class="message-priority" :class="`priority-${getPriorityLevel(message.priority ?? 1)}`">
                 {{ getPriorityLabel(message.priority, t) }}
               </div>
-            </div>
-            <div v-if="messagesStore.loading" class="loading">{{ $t('common.loading') }}</div>
-            <div v-if="!messagesStore.loading && recentMessages.length === 0" class="empty-state">
-              {{ $t('dashboard.noMessages') }}
-            </div>
-          </div>
-        </div>
+            </article>
 
-        <div class="dashboard-section">
-          <div class="section-header">
-            <h2>{{ $t('dashboard.stats.serverStatus') }}</h2>
+            <div v-if="messagesStore.loading" class="slip-status">
+              <LoadingSpinner :text="$t('common.loading')" />
+            </div>
+            <EmptyState
+              v-if="!messagesStore.loading && recentMessages.length === 0"
+              type="messages"
+              :title="$t('dashboard.noMessages')"
+            />
           </div>
-          <div class="system-status">
-            <div class="status-item">
+        </UiSection>
+
+
+        <UiSection :title="$t('dashboard.stats.serverStatus')">
+          <div class="card status-panel">
+            <div class="status-row">
               <span class="status-label">{{ $t('common.database') }}</span>
-              <span class="status-value" :class="systemStatus.database === 'green' ? 'status-ok' : 'status-error'">
+              <span class="status-value">
+                <span
+                  class="status-dot"
+                  :class="systemStatus.database === 'green' ? 'is-ok' : 'is-error'"
+                  aria-hidden="true"
+                ></span>
                 {{ (systemStatus.database || t('common.unknown')).toUpperCase() }}
               </span>
             </div>
-            <div class="status-item">
-              <span class="status-label">{{ $t('common.version') }}</span>
-              <span class="status-value">{{ systemVersion.version || t('common.unknown') }}</span>
-            </div>
-            <div class="status-item">
-              <span class="status-label">{{ $t('common.buildDate') }}</span>
-              <span class="status-value">{{ formatDate(systemVersion.buildDate) || t('common.unknown') }}</span>
-            </div>
-            <div class="status-item">
+            <div class="status-row">
               <span class="status-label">{{ $t('common.websocket') }}</span>
-              <span class="status-value" :class="wsConnected ? 'status-ok' : 'status-error'">
+              <span class="status-value">
+                <span class="status-dot" :class="wsConnected ? 'is-ok' : 'is-error'" aria-hidden="true"></span>
                 {{ wsConnected ? t('common.connected').toUpperCase() : t('common.disconnected').toUpperCase() }}
               </span>
             </div>
+            <div class="status-row">
+              <span class="status-label">{{ $t('common.version') }}</span>
+              <span class="status-value">{{ systemVersion.version || t('common.unknown') }}</span>
+            </div>
+            <div class="status-row">
+              <span class="status-label">{{ $t('common.buildDate') }}</span>
+              <span class="status-value">{{ formatDate(systemVersion.buildDate) || t('common.unknown') }}</span>
+            </div>
           </div>
-        </div>
+        </UiSection>
       </div>
     </div>
 
@@ -125,8 +126,15 @@
 import { getPriorityLevel, getPriorityLabel } from '@/utils/priority'
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { AppWindow, Mail, Smartphone, Users } from '@lucide/vue'
 import Layout from '@/components/Layout.vue'
+import EmptyState from '@/components/EmptyState.vue'
+import LoadingSpinner from '@/components/LoadingSpinner.vue'
 import MessageDetailModal from '@/components/MessageDetailModal.vue'
+import UiButton from '@/components/ui/UiButton.vue'
+import UiPageHeader from '@/components/ui/UiPageHeader.vue'
+import UiSection from '@/components/ui/UiSection.vue'
+import UiStat from '@/components/ui/UiStat.vue'
 import { useMessagesStore } from '@/stores/messages'
 import { useAuthStore } from '@/stores/auth'
 import { systemApi, applicationApi, clientApi, userApi, messageApi } from '@/services/api'
@@ -172,6 +180,12 @@ const handleMessageDeleted = () => {
 const recentMessages = computed(() => {
   return messagesStore.messages.slice(0, 5)
 })
+
+
+const stripeTone = (priority: number | undefined) => {
+  const tones = ['info', 'neutral', 'warning', 'danger']
+  return tones[getPriorityLevel(priority ?? 1)]
+}
 
 
 const loadDashboardData = async () => {
@@ -257,160 +271,94 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
-.dashboard {
-  max-width: 1200px;
-  margin: 0 auto;
-}
-
-.page-title {
-  font-size: 2rem;
-  font-weight: bold;
-  color: var(--color-text-primary);
-  margin-bottom: 2rem;
-}
-
 .stats-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 1.5rem;
-  margin-bottom: 2rem;
-}
-
-.stat-card {
-  background: var(--color-bg-primary);
-  padding: 1.5rem;
-  border-radius: 0.75rem;
-  box-shadow: var(--shadow-sm);
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-}
-
-.stat-icon {
-  width: 48px;
-  height: 48px;
-  background: var(--color-bg-hover);
-  border-radius: 0.5rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--color-text-tertiary);
-}
-
-.stat-content h3 {
-
-  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
-  font-variant-numeric: tabular-nums;
-  font-size: 2rem;
-  font-weight: bold;
-  color: var(--color-text-primary);
-  margin: 0;
-}
-
-.stat-content p {
-  color: var(--color-text-tertiary);
-  font-size: 0.875rem;
-  margin: 0;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--space-4);
+  margin-bottom: var(--space-8);
 }
 
 .dashboard-grid {
   display: grid;
-  grid-template-columns: 2fr 1fr;
-  gap: 2rem;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: var(--space-6);
+  align-items: start;
 }
 
-.dashboard-section {
-  background: var(--color-bg-primary);
-  border-radius: 0.75rem;
-  box-shadow: var(--shadow-sm);
-  overflow: hidden;
+.recent-section {
+  margin-bottom: 0;
 }
 
-.section-header {
+
+.slip-list {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 1.5rem;
-  border-bottom: 1px solid var(--color-border-primary);
+  flex-direction: column;
+  gap: var(--space-3);
 }
 
-.section-header h2 {
-  font-size: 1.25rem;
-  font-weight: 600;
-  color: var(--color-text-primary);
-  margin: 0;
-}
-
-.view-all {
-  color: var(--color-primary);
-  text-decoration: none;
-  font-size: 0.875rem;
-  transition: color 0.2s;
-}
-
-.view-all:hover {
-  color: var(--color-primary-hover);
-}
-
-.messages-list {
-  padding: 1rem;
-  max-height: 400px;
-  overflow-y: auto;
-}
-
-.message-item {
-  padding: 1rem;
-  border: 1px solid var(--color-border-primary);
-  border-radius: 0.5rem;
-  margin-bottom: 0.75rem;
-  background: var(--color-bg-primary);
+.slip {
+  padding: var(--space-4) var(--space-5);
   cursor: pointer;
-  transition: background-color 0.2s;
+  transition: var(--transition-interactive);
 }
 
-.message-item:hover {
-  background-color: var(--color-bg-tertiary);
+.slip:hover {
+  background-color: var(--paper-hover);
 }
 
-.message-header {
+.slip:active {
+  transform: translateY(1px);
+}
+
+.slip-head {
   display: flex;
+  align-items: baseline;
   justify-content: space-between;
-  align-items: center;
-  margin-bottom: 0.5rem;
+  gap: var(--space-3);
+  margin-bottom: var(--space-2);
 }
 
-.message-header h4 {
-  font-size: 1rem;
-  font-weight: 600;
-  color: var(--color-text-primary);
+.slip-title {
   margin: 0;
-  max-width: 300px;
+  min-width: 0;
   overflow: hidden;
+  font-size: var(--text-base);
+  font-weight: 600;
+  line-height: var(--leading-snug);
   text-overflow: ellipsis;
   white-space: nowrap;
+  color: var(--ink-1);
 }
 
-.message-time {
-  color: var(--color-text-tertiary);
-  font-size: 0.75rem;
+.slip-time {
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--text-xs);
+  color: var(--ink-3);
 }
 
-.message-content {
-  color: var(--color-text-secondary);
-  font-size: 0.875rem;
-  margin-bottom: 0.5rem;
-  line-height: 1.5;
-  max-height: 2.5em;
+.slip-preview {
+  margin-bottom: var(--space-3);
   overflow: hidden;
-  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+  color: var(--ink-2);
 }
 
 .message-priority {
   display: inline-block;
-  padding: 0.25rem 0.5rem;
-  border-radius: 0.25rem;
-  font-size: 0.75rem;
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-pill);
+  font-family: var(--font-display);
+  font-size: var(--text-xs);
   font-weight: 500;
+  line-height: 1.4;
+  white-space: nowrap;
 }
 
 .priority-0 { background: var(--color-priority-low-bg); color: var(--color-priority-low-text); }
@@ -418,54 +366,67 @@ onUnmounted(() => {
 .priority-2 { background: var(--color-priority-high-bg); color: var(--color-priority-high-text); }
 .priority-3 { background: var(--color-priority-emergency-bg); color: var(--color-priority-emergency-text); }
 
-.system-status {
-  padding: 1.5rem;
-}
-
-.status-item {
+.slip-status {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 0.75rem 0;
-  border-bottom: 1px solid var(--color-bg-hover);
+  justify-content: center;
+  padding: var(--space-6);
 }
 
-.status-item:last-child {
-  border-bottom: none;
+
+.status-panel {
+  padding: var(--space-2) var(--space-5);
+}
+
+.status-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-3) 0;
+  border-bottom: 1px dashed var(--line-1);
+}
+
+.status-row:last-child {
+  border-bottom: 0;
 }
 
 .status-label {
-  color: var(--color-text-secondary);
+  font-family: var(--font-display);
+  font-size: var(--text-sm);
   font-weight: 500;
+  color: var(--ink-2);
 }
 
 .status-value {
-  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
+  font-size: var(--text-xs);
   font-weight: 600;
+  text-align: right;
+  color: var(--ink-1);
 }
 
-.status-ok {
-  color: var(--color-success-hover);
+.status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background-color: var(--line-3);
 }
 
-.status-error {
-  color: var(--color-error-hover);
+.status-dot.is-ok {
+  background-color: var(--tone-success);
 }
 
-.loading, .empty-state {
-  text-align: center;
-  color: var(--color-text-tertiary);
-  padding: 2rem;
+.status-dot.is-error {
+  background-color: var(--tone-danger);
 }
 
-@media (max-width: 768px) {
-  .stats-grid {
-    grid-template-columns: 1fr;
-  }
-
+@media (max-width: 900px) {
   .dashboard-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 </style>

@@ -13,6 +13,8 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@fontsource/lora": "^5.3.1",
+    "@fontsource/poppins": "^5.3.1",
     "@lucide/vue": "^1.57.0",
     "@milkdown/kit": "^7.22.1",
     "@noble/curves": "^2.4.0",

@@ -1,9 +1,13 @@
 <template>
   <BaseModal @close="onClose">
     <template #title>
-      <h3 class="title">{{ t('users.edit') }}</h3>
+      <div class="slip-heading">
+        <p class="ds-eyebrow">{{ t('users.editEyebrow') }}</p>
+        <h2 class="modal-title">{{ t('users.edit') }}</h2>
+      </div>
     </template>
-    <form @submit.prevent="onSubmit" class="form">
+
+    <form class="form" @submit.prevent="onSubmit">
       <div class="avatar-section">
         <EditableAvatar
           :user="user"
@@ -13,45 +17,34 @@
         />
       </div>
 
-      <label class="field">
-        <span>{{ t('common.username') }}</span>
-        <input v-model.trim="name" type="text" required :placeholder="user.name" />
-      </label>
+      <UiField :label="t('common.username')">
+        <UiInput v-model="name" type="text" required :placeholder="user.name" />
+      </UiField>
 
-      <label class="field">
-        <span>{{ t('users.nickname') }}</span>
-        <input v-model.trim="nickname" type="text" required :placeholder="t('users.placeholder.nickname')" />
-      </label>
+      <UiField :label="t('users.nickname')">
+        <UiInput v-model="nickname" type="text" required :placeholder="t('users.placeholder.nickname')" />
+      </UiField>
 
-      <label class="field">
-        <span>{{ t('users.email') }}</span>
-        <input
-          v-model.trim="email"
+      <UiField :label="t('users.email')" :error="emailError">
+        <UiInput
+          v-model="email"
           type="email"
           required
           :placeholder="t('users.placeholder.email')"
           @blur="validateEmail"
         />
-        <span v-if="emailError" class="field-error">{{ emailError }}</span>
-      </label>
+      </UiField>
 
-      <label class="field">
-        <span>{{ t('users.description') }}</span>
-        <textarea
-          v-model="description"
-          :placeholder="t('users.placeholder.description')"
-          rows="3"
-        ></textarea>
-      </label>
+      <UiField :label="t('users.description')">
+        <UiTextarea v-model="description" :placeholder="t('users.placeholder.description')" rows="3" />
+      </UiField>
 
-      <label class="field" v-if="canSetAdmin">
-        <span>{{ t('users.administrator_label') }}</span>
-        <input type="checkbox" v-model="admin" />
-      </label>
+      <UiField v-if="canSetAdmin" :label="t('users.administrator_label')">
+        <UiSwitch v-model="admin" />
+      </UiField>
 
-      <label class="field">
-        <span>{{ t('users.newPassword') }} ({{ t('users.placeholder.passwordOptional') }})</span>
-        <input
+      <UiField :label="t('users.newPassword')" :hint="t('users.placeholder.passwordOptional')">
+        <UiInput
           v-model="pass"
           type="password"
           :placeholder="t('users.placeholder.passwordOptional')"
@@ -61,32 +54,34 @@
           <div class="strength-bar">
             <div
               class="strength-fill"
-              :style="{
-                width: `${passwordValidation.score}%`,
-                backgroundColor: strengthColor
-              }"
+              :class="`strength-${passwordValidation.strength}`"
+              :style="{ width: `${passwordValidation.score}%` }"
             ></div>
           </div>
-          <div class="strength-text" :style="{ color: strengthColor }">
+          <p class="strength-text" :class="`strength-${passwordValidation.strength}`">
             {{ strengthText }} ({{ passwordValidation.score }}/100)
-          </div>
+          </p>
           <ul v-if="passwordValidation.errors.length > 0" class="error-list">
             <li v-for="(err, idx) in passwordValidation.errors" :key="idx">{{ err }}</li>
           </ul>
         </div>
-      </label>
+      </UiField>
 
-      <p v-if="error" class="error">{{ error }}</p>
+      <p v-if="error" class="error-text" role="alert">{{ error }}</p>
     </form>
+
     <template #footer>
-      <button class="btn" @click="onClose" :disabled="submitting">{{ t('common.cancel') }}</button>
-      <button
-        class="btn primary"
-        @click="onSubmit"
+      <UiButton variant="secondary" :disabled="submitting" @click="onClose">
+        {{ t('common.cancel') }}
+      </UiButton>
+      <UiButton
+        class="primary"
+        variant="accent"
         :disabled="submitting || !name.trim() || !nickname.trim() || !email.trim() || (!!pass && !isPasswordValid) || !!emailError"
+        @click="onSubmit"
       >
         {{ submitting ? t('users.updating') : t('common.save') }}
-      </button>
+      </UiButton>
     </template>
   </BaseModal>
 </template>
@@ -96,13 +91,17 @@ import { ref, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BaseModal from './BaseModal.vue'
 import EditableAvatar from './EditableAvatar.vue'
+import UiButton from '@/components/ui/UiButton.vue'
+import UiField from '@/components/ui/UiField.vue'
+import UiInput from '@/components/ui/UiInput.vue'
+import UiSwitch from '@/components/ui/UiSwitch.vue'
+import UiTextarea from '@/components/ui/UiTextarea.vue'
 import { userApi } from '@/services/api'
 import { withElevationRetry } from '@/services/auth'
 import { isElevationCancelled } from '@/composables/useElevatedAction'
 import { useAuthStore } from '@/stores/auth'
 import {
   validatePassword,
-  getPasswordStrengthColor,
   getPasswordStrengthText,
   PasswordPolicies,
   type PasswordValidationResult
@@ -131,11 +130,6 @@ const canSetAdmin = computed(() => !!authStore.user?.admin)
 
 const isPasswordValid = computed(() => {
   return passwordValidation.value?.isValid ?? true
-})
-
-const strengthColor = computed(() => {
-  if (!passwordValidation.value) return '#9ca3af'
-  return getPasswordStrengthColor(passwordValidation.value.strength)
 })
 
 const strengthText = computed(() => {
@@ -268,67 +262,46 @@ const onSubmit = async () => {
 </script>
 
 <style scoped>
-.title { margin: 0; font-size: 1.125rem; font-weight: 600; color: var(--color-text-primary); }
-.form { display: flex; flex-direction: column; gap: 0.75rem; }
+.slip-heading {
+  min-width: 0;
+}
+
+.modal-title {
+  margin: 0;
+  font-size: var(--text-xl);
+  font-weight: 600;
+  line-height: var(--leading-snug);
+  letter-spacing: var(--tracking-tight);
+  color: var(--ink-1);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
 
 .avatar-section {
   display: flex;
   justify-content: center;
-  padding: 1rem 0;
-  margin-bottom: 0.5rem;
-  border-bottom: 1px solid var(--color-border-primary);
+  padding-bottom: var(--space-4);
+  border-bottom: 1px dashed var(--line-2);
 }
 
-.field { display: flex; flex-direction: column; gap: 0.375rem; }
-.field span { color: var(--color-text-secondary); font-size: 0.875rem; }
-input, textarea {
-  border: 1px solid var(--color-border-primary);
-  border-radius: 0.375rem;
-  padding: 0.5rem;
-  font-size: 0.875rem;
-  font-family: inherit;
-  background-color: var(--color-bg-primary);
-  color: var(--color-text-primary);
-  transition: var(--transition-interactive);
-}
-input:focus, textarea:focus {
-  outline: none;
-  border-color: var(--color-border-focus);
-}
-textarea {
-  resize: vertical;
-  min-height: 60px;
-}
-.field-error {
-  color: var(--color-error);
-  font-size: 0.75rem;
-  margin-top: 0.25rem;
-}
-.error { color: var(--color-error); font-size: 0.875rem; margin: 0; }
-.btn {
-  padding: 0.5rem 1rem;
-  border: none;
-  border-radius: 0.375rem;
-  cursor: pointer;
-  background: var(--color-bg-active);
-  color: var(--color-text-secondary);
-  transition: var(--transition-interactive);
-}
-.btn.primary { background: var(--color-primary); color: var(--color-text-inverse); }
-.btn.primary:hover { background: var(--color-primary-hover); }
-.btn:disabled { opacity: 0.6; cursor: not-allowed; }
 
 .password-feedback {
-  margin-top: 0.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin-top: var(--space-2);
 }
 
 .strength-bar {
   width: 100%;
   height: 4px;
-  background-color: var(--color-bg-active);
-  border-radius: 2px;
   overflow: hidden;
-  margin-bottom: 0.25rem;
+  border-radius: var(--radius-pill);
+  background-color: var(--paper-active);
 }
 
 .strength-fill {
@@ -337,25 +310,42 @@ textarea {
 }
 
 .strength-text {
-  font-size: 0.75rem;
-  font-weight: 500;
-  margin-bottom: 0.25rem;
+  margin: 0;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--text-xs);
+}
+
+.strength-weak {
+  color: var(--tone-danger-text);
+}
+
+.strength-medium {
+  color: var(--tone-warning-text);
+}
+
+.strength-strong {
+  color: var(--tone-success-text);
+}
+
+.strength-fill.strength-weak {
+  background-color: var(--tone-danger);
+}
+
+.strength-fill.strength-medium {
+  background-color: var(--tone-warning);
+}
+
+.strength-fill.strength-strong {
+  background-color: var(--tone-success);
 }
 
 .error-list {
-  list-style: none;
-  padding: 0;
-  margin: 0.25rem 0 0 0;
-  font-size: 0.75rem;
-  color: var(--color-error);
-}
-
-.error-list li {
-  padding: 0.125rem 0;
-}
-
-.error-list li::before {
-  content: '• ';
-  margin-right: 0.25rem;
+  margin: 0;
+  padding-left: var(--space-4);
+  font-family: var(--font-body);
+  font-size: var(--text-xs);
+  line-height: var(--leading-normal);
+  color: var(--tone-danger-text);
 }
 </style>

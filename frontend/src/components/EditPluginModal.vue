@@ -1,11 +1,17 @@
 <template>
-  <BaseModal v-if="show && active" max-width="500px" @close="close">
+  <BaseModal v-if="show && active" max-width="560px" @close="close">
     <template #title>
-      <h2 class="title">{{ $t('plugins.editPlugin') }}</h2>
+      <div class="slip-heading">
+        <p class="ds-eyebrow">{{ $t('plugins.editEyebrow') }}</p>
+        <h2 class="modal-title">{{ $t('plugins.editPlugin') }}</h2>
+      </div>
     </template>
 
-        <div class="form-group">
-          <label>{{ $t('plugins.icon') }}</label>
+    <div class="form">
+
+      <div class="field">
+        <span class="label">{{ $t('plugins.icon') }}</span>
+        <div class="icon-row">
           <PluginIcon
             :name="plugin.name"
             :icon="localIcon"
@@ -16,36 +22,29 @@
             @upload="handleIconUpload"
             @delete="handleIconDelete"
           />
+          <p class="hint">{{ $t('plugins.iconHint') }}</p>
         </div>
+      </div>
 
+      <UiField :label="$t('plugins.name')" :error="nameError">
+        <UiInput v-model="editedName" type="text" />
+      </UiField>
 
-        <div class="form-group">
-          <label for="plugin-name">{{ $t('plugins.name') }}</label>
-          <input
-            id="plugin-name"
-            v-model="editedName"
-            type="text"
-            class="input"
-          />
-        </div>
+      <UiField :label="$t('plugins.configuration')" :hint="$t('plugins.configHint')">
+        <UiTextarea
+          v-model="editedConfig"
+          class="config-textarea"
+          :placeholder="configExample || $t('plugins.configPlaceholder')"
+          spellcheck="false"
+        />
+      </UiField>
+    </div>
 
-
-        <div class="form-group">
-          <label for="plugin-config">{{ $t('plugins.configuration') }}</label>
-          <textarea
-            id="plugin-config"
-            v-model="editedConfig"
-            class="config-textarea"
-            :placeholder="configExample || $t('plugins.configPlaceholder')"
-            spellcheck="false"
-          ></textarea>
-        </div>
     <template #footer>
-      <button @click="close" class="cancel-btn">{{ $t('common.cancel') }}</button>
-      <button @click="save" :disabled="saving" class="save-btn">
-        <LoadingSpinner v-if="saving" size="small" variant="dots" />
-        <span v-else>{{ $t('common.save') }}</span>
-      </button>
+      <UiButton variant="secondary" @click="close">{{ $t('common.cancel') }}</UiButton>
+      <UiButton class="save-btn" variant="accent" :loading="saving" :disabled="!editedName" @click="save">
+        {{ $t('common.save') }}
+      </UiButton>
     </template>
   </BaseModal>
 </template>
@@ -53,9 +52,12 @@
 <script setup lang="ts">
 import { ref, watch, onUnmounted } from 'vue'
 import { useI18n } from 'vue-i18n'
-import LoadingSpinner from './LoadingSpinner.vue'
 import PluginIcon from './PluginIcon.vue'
 import BaseModal from './BaseModal.vue'
+import UiButton from '@/components/ui/UiButton.vue'
+import UiField from '@/components/ui/UiField.vue'
+import UiInput from '@/components/ui/UiInput.vue'
+import UiTextarea from '@/components/ui/UiTextarea.vue'
 import { pluginApi } from '@/services/api'
 import { createPluginUiHost, type PluginUiHost } from '@/plugins/host'
 import type { Plugin } from '@/types'
@@ -79,6 +81,8 @@ const saving = ref(false)
 const uploadingIcon = ref(false)
 const localIcon = ref<string | undefined>()
 
+const nameError = ref('')
+
 
 watch(() => props.plugin?.icon, (newIcon) => {
   localIcon.value = newIcon
@@ -86,7 +90,7 @@ watch(() => props.plugin?.icon, (newIcon) => {
 
 const active = ref(false)
 let host: PluginUiHost | undefined
-const reset = () => { active.value = false; editedName.value = ''; editedConfig.value = ''; saving.value = false; uploadingIcon.value = false }
+const reset = () => { active.value = false; editedName.value = ''; editedConfig.value = ''; saving.value = false; uploadingIcon.value = false; nameError.value = '' }
 watch(() => [props.show, props.plugin.id] as const, async ([open, id]) => {
   host?.dispose(); reset()
   if (!open) return
@@ -124,8 +128,12 @@ const handleIconDelete = async () => {
 }
 const save = async () => {
   const current = host; const id = props.plugin.id
-  if (!current?.isCurrent() || !editedName.value || saving.value) return
-  const name = editedName.value; const yaml = editedConfig.value
+  if (!current?.isCurrent() || saving.value) return
+
+  const name = editedName.value.trim()
+  if (!name) { nameError.value = t('plugins.nameRequired'); return }
+  nameError.value = ''
+  const yaml = editedConfig.value
   saving.value = true
   try {
     if (name !== props.plugin.name) await pluginApi.updateName(id, name, current.requestOptions)
@@ -139,100 +147,41 @@ const save = async () => {
 </script>
 
 <style scoped>
-.title { margin: 0; font-size: 1.25rem; font-weight: 600; color: var(--color-text-primary); }
+.slip-heading {
+  min-width: 0;
+}
 
-.form-group {
+.modal-title {
+  margin: 0;
+  font-size: var(--text-xl);
+  font-weight: 600;
+  line-height: var(--leading-snug);
+  letter-spacing: var(--tracking-tight);
+  color: var(--ink-1);
+}
+
+.form {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
-  margin-bottom: 1rem;
+  gap: var(--space-4);
 }
 
-.form-group label {
-  font-size: 0.875rem;
-  font-weight: 500;
-  color: var(--color-text-secondary);
-}
-
-.form-group .input {
-  padding: 0.625rem;
-  border: 1px solid var(--color-border-secondary);
-  border-radius: 0.375rem;
-  font-size: 0.875rem;
-  background-color: var(--color-bg-primary);
-  color: var(--color-text-primary);
-  transition: var(--transition-interactive);
-}
-
-.form-group .input:focus {
-  outline: none;
-  border-color: var(--color-border-focus);
-  box-shadow: 0 0 0 3px var(--color-primary-light);
-}
-
-.config-textarea {
-  width: 100%;
-  min-height: 200px;
-  padding: 0.75rem;
-  border: 1px solid var(--color-border-secondary);
-  border-radius: 0.375rem;
-  font-family: 'Courier New', monospace;
-  font-size: 0.875rem;
-  resize: vertical;
-  background-color: var(--color-bg-primary);
-  color: var(--color-text-primary);
-  transition: var(--transition-interactive);
-}
-
-.config-textarea:focus {
-  outline: none;
-  border-color: var(--color-border-focus);
-  box-shadow: 0 0 0 3px var(--color-primary-light);
-}
-
-.modal-footer {
-  display: flex;
-  justify-content: flex-end;
-  gap: 0.75rem;
-  padding: 1rem 1.5rem;
-  border-top: 1px solid var(--color-border-primary);
-}
-
-.cancel-btn {
-  padding: 0.5rem 1rem;
-  background: var(--color-bg-hover);
-  border: none;
-  border-radius: 0.375rem;
-  cursor: pointer;
-  font-weight: 500;
-  color: var(--color-text-secondary);
-  transition: var(--transition-interactive);
-}
-
-.cancel-btn:hover {
-  background: var(--color-bg-active);
-}
-
-.save-btn {
+.icon-row {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  padding: 0.5rem 1rem;
-  background: var(--color-primary);
-  color: var(--color-text-inverse);
-  border: none;
-  border-radius: 0.375rem;
-  cursor: pointer;
-  font-weight: 500;
-  transition: var(--transition-interactive);
+  gap: var(--space-4);
 }
 
-.save-btn:hover:not(:disabled) {
-  background: var(--color-primary-hover);
+.icon-row .hint {
+  margin: 0;
 }
 
-.save-btn:disabled {
-  opacity: 0.7;
-  cursor: not-allowed;
+
+.config-textarea {
+  min-height: 200px;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
 }
 </style>

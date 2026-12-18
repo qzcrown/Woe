@@ -1,24 +1,34 @@
 <template>
 
-  <div v-if="!connected" class="connection-status" :class="connecting ? 'status-connecting' : 'status-disconnected'">
-    <div class="status-indicator"></div>
-    <div class="status-text">
-      <span v-if="connecting">{{ $t('connection.connecting') }}</span>
-      <template v-else>
-        <span>{{ $t('connection.disconnected') }}</span>
-        <button @click="emit('reconnect')" class="reconnect-btn" :title="$t('connection.reconnect')">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <polyline points="23 4 23 10 17 10"></polyline>
-            <polyline points="1 20 1 14 7 14"></polyline>
-          </svg>
-          {{ $t('connection.reconnect') }}
-        </button>
-      </template>
-    </div>
+  <div
+    v-if="!connected"
+    class="connection-status"
+    :class="connecting ? 'status-connecting' : 'status-disconnected'"
+    role="status"
+  >
+    <span class="status-dot" aria-hidden="true"></span>
 
-    <div v-if="!connecting && lastConnected" class="last-connected" :title="formatDateTime(lastConnected)">
+    <span class="status-label">
+      {{ connecting ? $t('connection.connecting') : $t('connection.disconnected') }}
+    </span>
+
+    <button
+      v-if="!connecting"
+      type="button"
+      class="btn btn-sm btn-primary reconnect-btn"
+      :title="$t('connection.reconnect')"
+      @click="emit('reconnect')"
+    >
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <polyline points="23 4 23 10 17 10"></polyline>
+        <polyline points="1 20 1 14 7 14"></polyline>
+      </svg>
+      {{ $t('connection.reconnect') }}
+    </button>
+
+    <span v-if="!connecting && lastConnected" class="last-connected" :title="formatDateTime(lastConnected)">
       {{ $t('connection.lastConnected', { time: formatRelativeTime(lastConnected) }) }}
-    </div>
+    </span>
   </div>
 </template>
 
@@ -37,90 +47,88 @@ const emit = defineEmits<{ (e: 'reconnect'): void }>()
 </script>
 
 <style scoped>
+
 .connection-status {
+  position: fixed;
+  bottom: var(--space-6);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: var(--z-modal);
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 0.75rem;
-  padding: 0.75rem 1rem;
-  background-color: var(--color-bg-primary);
-  border-radius: 2rem;
+  gap: var(--space-3);
+  max-width: calc(100vw - var(--space-8));
+  padding: var(--space-2) var(--space-3) var(--space-2) var(--space-4);
+  border: 1px solid var(--line-1);
+  border-radius: var(--radius-pill);
+  background-color: var(--paper-surface);
   box-shadow: var(--shadow-md);
-  position: fixed;
-  bottom: 2rem;
-  right: 2rem;
-  z-index: 1000;
   transition: var(--transition-interactive);
 }
 
-.status-indicator {
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background-color: var(--color-error);
-  transition: background-color 0.3s;
+.status-dot {
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background-color: var(--tone-danger);
+  transition: background-color 0.3s ease;
 }
 
-.status-connecting .status-indicator {
-  background-color: var(--color-warning);
-  animation: pulse 1.5s infinite;
+.status-connecting .status-dot {
+  background-color: var(--tone-warning);
+  animation: status-pulse 1.5s infinite;
 }
 
-.status-text {
-  font-size: 0.875rem;
+.status-label {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
   font-weight: 500;
-  color: var(--color-text-secondary);
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--ink-2);
+  white-space: nowrap;
 }
 
 .reconnect-btn {
-  display: flex;
-  align-items: center;
-  gap: 0.25rem;
-  padding: 0.25rem 0.5rem;
-  background-color: var(--color-primary);
-  color: var(--color-text-inverse);
-  border: none;
-  border-radius: 0.25rem;
-  font-size: 0.75rem;
-  cursor: pointer;
-  transition: background-color 0.2s;
-}
-
-.reconnect-btn:hover {
-  background-color: var(--color-primary-hover);
+  flex-shrink: 0;
 }
 
 .last-connected {
-  font-size: 0.75rem;
-  color: var(--color-text-tertiary);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--ink-3);
 }
 
-@keyframes pulse {
+@keyframes status-pulse {
   0% {
-    transform: scale(0.95);
-    box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.7);
+    box-shadow: 0 0 0 0 var(--tone-warning-bg);
   }
 
   70% {
-    transform: scale(1);
-    box-shadow: 0 0 0 10px rgba(245, 158, 11, 0);
+    box-shadow: 0 0 0 8px transparent;
   }
 
   100% {
-    transform: scale(0.95);
-    box-shadow: 0 0 0 0 rgba(245, 158, 11, 0);
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .status-connecting .status-dot {
+    animation: none;
   }
 }
 
 
 @media (max-width: 768px) {
   .connection-status {
-    bottom: 1rem;
-    right: 1rem;
-    left: 1rem;
+    bottom: var(--space-4);
+    left: var(--space-4);
+    right: var(--space-4);
+    transform: none;
+    max-width: none;
     justify-content: center;
   }
 

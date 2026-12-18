@@ -1,34 +1,36 @@
 <template>
-  <div class="empty-state" :class="[`empty-state-${size}`, { 'empty-state-compact': compact }]">
+  <div class="empty-state" :class="[`empty-state-${size}`, `is-${type}`, { 'empty-state-compact': compact }]">
+    <p v-if="eyebrow" class="empty-state-eyebrow">{{ eyebrow }}</p>
+
     <div class="empty-state-icon">
       <slot name="icon">
 
-        <svg v-if="type === 'messages'" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+        <svg v-if="type === 'messages'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
           <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
         </svg>
-        <svg v-else-if="type === 'applications'" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+        <svg v-else-if="type === 'applications'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
           <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
           <line x1="8" y1="21" x2="16" y2="21"></line>
           <line x1="12" y1="17" x2="12" y2="21"></line>
         </svg>
-        <svg v-else-if="type === 'clients'" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+        <svg v-else-if="type === 'clients'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
           <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
           <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
         </svg>
-        <svg v-else-if="type === 'users'" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+        <svg v-else-if="type === 'users'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
           <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
           <circle cx="12" cy="7" r="4"></circle>
         </svg>
-        <svg v-else-if="type === 'search'" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+        <svg v-else-if="type === 'search'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
           <circle cx="11" cy="11" r="8"></circle>
           <path d="m21 21-4.35-4.35"></path>
         </svg>
-        <svg v-else-if="type === 'error'" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+        <svg v-else-if="type === 'error'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
           <circle cx="12" cy="12" r="10"></circle>
           <line x1="12" y1="8" x2="12" y2="12"></line>
           <line x1="12" y1="16" x2="12.01" y2="16"></line>
         </svg>
-        <svg v-else width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+        <svg v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
           <circle cx="12" cy="12" r="10"></circle>
           <line x1="12" y1="8" x2="12" y2="16"></line>
           <line x1="8" y1="12" x2="16" y2="12"></line>
@@ -57,109 +59,169 @@ interface Props {
   type?: 'messages' | 'applications' | 'clients' | 'users' | 'search' | 'error' | 'default'
   title?: string
   description?: string
+
+  eyebrow?: string
   size?: 'small' | 'medium' | 'large'
   compact?: boolean
 }
 
 withDefaults(defineProps<Props>(), {
   type: 'default',
+  eyebrow: '',
   size: 'medium',
   compact: false
 })
 </script>
 
 <style scoped>
+
 .empty-state {
+  --empty-tone: var(--ink-3);
+  --empty-tone-bg: var(--paper-sunken);
+
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: var(--space-3);
+  padding: var(--space-8) var(--space-6);
+  border: 1px dashed var(--line-2);
+  border-radius: var(--radius-md);
+  background-color: var(--paper-surface);
+  color: var(--ink-3);
   text-align: center;
-  padding: 2rem 1rem;
-  color: var(--color-text-tertiary);
+}
+
+.empty-state.is-messages {
+  --empty-tone: var(--tone-info);
+  --empty-tone-bg: var(--tone-info-bg);
+}
+
+.empty-state.is-applications {
+  --empty-tone: var(--accent-strong);
+  --empty-tone-bg: var(--accent-soft);
+}
+
+.empty-state.is-clients {
+  --empty-tone: var(--tone-success);
+  --empty-tone-bg: var(--tone-success-bg);
+}
+
+.empty-state.is-users {
+  --empty-tone: var(--tone-info);
+  --empty-tone-bg: var(--tone-info-bg);
+}
+
+.empty-state.is-error {
+  --empty-tone: var(--tone-danger);
+  --empty-tone-bg: var(--tone-danger-bg);
 }
 
 .empty-state-small {
-  padding: 1.5rem 1rem;
+  padding: var(--space-6) var(--space-5);
 }
 
 .empty-state-large {
-  padding: 3rem 1rem;
+  padding: var(--space-10) var(--space-6);
 }
 
 .empty-state-compact {
-  padding: 1rem;
+  padding: var(--space-4);
+}
+
+.empty-state-eyebrow {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--ink-3);
 }
 
 .empty-state-icon {
-  margin-bottom: 1rem;
-  opacity: 0.6;
-}
-
-.empty-state-small .empty-state-icon {
-  margin-bottom: 0.75rem;
-}
-
-.empty-state-large .empty-state-icon {
-  margin-bottom: 1.5rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: var(--radius-pill);
+  background-color: var(--empty-tone-bg);
+  color: var(--empty-tone);
 }
 
 .empty-state-icon svg {
-  width: 64px;
-  height: 64px;
+  width: 26px;
+  height: 26px;
 }
 
-.empty-state-small .empty-state-icon svg {
+.empty-state-small .empty-state-icon {
   width: 48px;
   height: 48px;
 }
 
+.empty-state-small .empty-state-icon svg {
+  width: 22px;
+  height: 22px;
+}
+
+.empty-state-large .empty-state-icon {
+  width: 64px;
+  height: 64px;
+}
+
 .empty-state-large .empty-state-icon svg {
-  width: 80px;
-  height: 80px;
+  width: 30px;
+  height: 30px;
 }
 
 .empty-state-content {
-  max-width: 400px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: 46ch;
 }
 
 .empty-state-title {
-  font-size: 1.125rem;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
   font-weight: 600;
-  color: var(--color-text-secondary);
-  margin-bottom: 0.5rem;
+  line-height: var(--leading-snug);
+  letter-spacing: var(--tracking-tight);
+  color: var(--ink-2);
 }
 
 .empty-state-small .empty-state-title {
-  font-size: 1rem;
+  font-size: var(--text-base);
 }
 
 .empty-state-large .empty-state-title {
-  font-size: 1.25rem;
+  font-size: var(--text-xl);
 }
 
 .empty-state-description {
-  font-size: 0.875rem;
-  line-height: 1.5;
-  margin-bottom: 1.5rem;
-  color: var(--color-text-tertiary);
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  line-height: var(--leading-relaxed);
+  color: var(--ink-3);
 }
 
 .empty-state-small .empty-state-description {
-  font-size: 0.8125rem;
-  margin-bottom: 1rem;
+  font-size: var(--text-xs);
 }
 
 .empty-state-large .empty-state-description {
-  font-size: 0.9375rem;
-  margin-bottom: 2rem;
+  font-size: var(--text-base);
 }
 
 .empty-state-actions {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: var(--space-3);
   align-items: center;
+  margin-top: var(--space-2);
 }
 
 .empty-state-actions :deep(button) {
@@ -170,7 +232,7 @@ withDefaults(defineProps<Props>(), {
   text-decoration: none;
   color: var(--color-primary);
   font-weight: 500;
-  transition: color 0.2s;
+  transition: var(--transition-interactive);
 }
 
 .empty-state-actions :deep(a:hover) {
@@ -180,15 +242,15 @@ withDefaults(defineProps<Props>(), {
 
 @media (max-width: 640px) {
   .empty-state {
-    padding: 1.5rem 0.75rem;
+    padding: var(--space-6) var(--space-4);
   }
 
   .empty-state-small {
-    padding: 1rem 0.75rem;
+    padding: var(--space-4);
   }
 
   .empty-state-large {
-    padding: 2rem 0.75rem;
+    padding: var(--space-8) var(--space-4);
   }
 
   .empty-state-actions {

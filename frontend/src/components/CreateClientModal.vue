@@ -1,35 +1,51 @@
 <template>
   <BaseModal @close="onClose">
     <template #title>
-      <h3 class="title">{{ createdToken ? t('clients.createdTitle') : t('clients.createTitle') }}</h3>
+      <div class="slip-heading">
+        <p class="ds-eyebrow">{{ createdToken ? t('clients.createdEyebrow') : t('clients.createEyebrow') }}</p>
+        <h2 class="modal-title">{{ createdToken ? t('clients.createdTitle') : t('clients.createTitle') }}</h2>
+      </div>
     </template>
-    <form v-if="!createdToken" @submit.prevent="onSubmit" class="form">
-      <label class="field">
-        <span>{{ t('clients.name') }}</span>
-        <input v-model.trim="name" type="text" required :placeholder="t('clients.placeholder.name')" />
-      </label>
-      <p v-if="error" class="error">{{ error }}</p>
+
+    <form v-if="!createdToken" class="form" @submit.prevent="onSubmit">
+      <UiField :label="t('clients.name')" :error="nameError">
+        <UiInput v-model="name" type="text" required :placeholder="t('clients.placeholder.name')" />
+      </UiField>
+      <p v-if="error" class="error-text" role="alert">{{ error }}</p>
     </form>
+
+
     <div v-else class="token-reveal">
       <p class="token-label">{{ t('clients.tokenLabel') }}</p>
       <div class="token-value">
-        <code>{{ createdToken }}</code>
-        <button type="button" class="btn copy"
+        <code class="token">{{ createdToken }}</code>
+        <UiIconButton
+          class="copy"
+          variant="secondary"
+          size="sm"
+          :label="copied ? t('clients.tokenCopied') : t('clients.copyToken')"
           :title="copied ? t('clients.tokenCopied') : t('clients.copyToken')"
-          :aria-label="copied ? t('clients.tokenCopied') : t('clients.copyToken')"
-          @click="copyCreatedToken">
+          @click="copyCreatedToken"
+        >
           <Check v-if="copied" :size="14" aria-hidden="true" />
           <Copy v-else :size="14" aria-hidden="true" />
-        </button>
+        </UiIconButton>
       </div>
       <p class="token-hint">{{ t('clients.tokenHint') }}</p>
     </div>
+
     <template #footer>
       <template v-if="!createdToken">
-        <button class="btn" @click="onClose" :disabled="submitting">{{ t('common.cancel') }}</button>
-        <button class="btn primary" @click="onSubmit" :disabled="submitting || !name">{{ submitting ? t('clients.creating') : t('common.create') }}</button>
+        <UiButton variant="secondary" :disabled="submitting" @click="onClose">
+          {{ t('common.cancel') }}
+        </UiButton>
+        <UiButton class="primary" variant="accent" :disabled="submitting || !name" @click="onSubmit">
+          {{ submitting ? t('clients.creating') : t('common.create') }}
+        </UiButton>
       </template>
-      <button v-else class="btn primary" @click="onClose">{{ t('clients.done') }}</button>
+      <UiButton v-else class="done" variant="accent" @click="onClose">
+        {{ t('clients.done') }}
+      </UiButton>
     </template>
   </BaseModal>
 </template>
@@ -39,6 +55,10 @@ import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Check, Copy } from '@lucide/vue'
 import BaseModal from './BaseModal.vue'
+import UiButton from '@/components/ui/UiButton.vue'
+import UiField from '@/components/ui/UiField.vue'
+import UiIconButton from '@/components/ui/UiIconButton.vue'
+import UiInput from '@/components/ui/UiInput.vue'
 import { clientApi } from '@/services/api'
 import { authService, clientTokenStorageKey } from '@/services/auth'
 import { showError } from '@/utils/errorHandler'
@@ -52,6 +72,8 @@ const emit = defineEmits<{ (e: 'close'): void; (e: 'created'): void }>()
 const name = ref('')
 const submitting = ref(false)
 const error = ref('')
+
+const nameError = ref('')
 
 
 const createdToken = ref('')
@@ -77,6 +99,7 @@ const onClose = (): void => {
   createdToken.value = ''
   name.value = ''
   error.value = ''
+  nameError.value = ''
   clearCopyFeedback()
   if (closeEmitted) return
   closeEmitted = true
@@ -112,13 +135,15 @@ onMounted(() => window.addEventListener('storage', onStorageChange))
 const onSubmit = async (): Promise<void> => {
   if (!ensureOwnerSession() || submitting.value || createdToken.value) return
   error.value = ''
-  if (!name.value) {
-    error.value = t('clients.nameRequired')
+  nameError.value = ''
+  const trimmedName = name.value.trim()
+  if (!trimmedName) {
+    nameError.value = t('clients.nameRequired')
     return
   }
   submitting.value = true
   try {
-    const res = await clientApi.createClient({ name: name.value })
+    const res = await clientApi.createClient({ name: trimmedName })
     if (!ensureOwnerSession()) return
 
     emit('created')
@@ -147,6 +172,7 @@ onBeforeUnmount(() => {
   createdToken.value = ''
   name.value = ''
   error.value = ''
+  nameError.value = ''
   clearCopyFeedback()
   unsubscribeSessionChanges()
   window.removeEventListener('storage', onStorageChange)
@@ -154,41 +180,71 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-.title { margin: 0; font-size: 1.125rem; font-weight: 600; }
-.form { display: flex; flex-direction: column; gap: 0.75rem; }
-.field { display: flex; flex-direction: column; gap: 0.375rem; }
-.field span { color: var(--color-text-primary); font-size: 0.875rem; }
-input { border: 1px solid var(--color-border-secondary); border-radius: 0.375rem; padding: 0.5rem; font-size: 0.875rem; }
-.error { color: var(--color-error-text); font-size: 0.875rem; }
-.btn { padding: 0.5rem 1rem; border: none; border-radius: 0.375rem; cursor: pointer; background: var(--color-bg-active); }
-.btn.primary { background: var(--color-success); color: var(--color-text-inverse); }
-.btn.primary:hover:not(:disabled) { background: var(--color-success-hover); }
-.btn:disabled { opacity: 0.6; cursor: not-allowed; }
-.token-reveal { display: flex; flex-direction: column; gap: 0.5rem; }
-.token-label { margin: 0; color: var(--color-text-secondary); font-size: 0.875rem; }
-.token-value { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
-.token-value code {
+.slip-heading {
+  min-width: 0;
+}
+
+.modal-title {
+  margin: 0;
+  font-size: var(--text-xl);
+  font-weight: 600;
+  line-height: var(--leading-snug);
+  letter-spacing: var(--tracking-tight);
+  color: var(--ink-1);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.token-reveal {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.token-label {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+
+.token-value {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--line-1);
+  border-radius: var(--radius-sm);
+  background-color: var(--paper-sunken);
+}
+
+.token {
   flex: 1;
-  min-width: 12rem;
-  word-break: break-all;
-  background: var(--color-bg-hover);
-  padding: 0.5rem;
-  border-radius: 0.375rem;
-  font-family: 'Courier New', monospace;
-  font-size: 0.875rem;
-  color: var(--color-text-primary);
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  line-height: var(--leading-normal);
+  color: var(--ink-1);
 }
-.btn.copy {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0.5rem;
-  background: var(--color-primary);
-  color: var(--color-text-inverse);
+
+.token-hint {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line-1);
+  border-left: 3px solid var(--tone-warning);
+  border-radius: var(--radius-sm);
+  background-color: var(--tone-warning-bg);
+  font-family: var(--font-body);
+  font-size: var(--text-xs);
+  line-height: var(--leading-normal);
+  color: var(--tone-warning-text);
 }
-.btn.copy:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 2px;
-}
-.token-hint { margin: 0; color: var(--color-warning); font-size: 0.8rem; }
 </style>

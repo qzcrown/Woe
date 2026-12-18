@@ -37,6 +37,8 @@ const mountPlugins = () => {
         Layout: { template: '<div><slot /></div>' },
 
         PluginIcon: { template: '<div class="plugin-icon-stub" />' },
+
+        CreatePluginModal: { name: 'CreatePluginModal', template: '<div class="create-plugin-stub" />' },
       },
     },
   })
@@ -53,15 +55,17 @@ beforeEach(() => {
 })
 
 describe('Plugins 空态按角色分流', () => {
-  it('admin：给出去用户页添加的入口与面向管理员的指引，不再外链 gotify 文档', async () => {
+  it('admin：空态直接给本页添加入口与面向管理员的指引，不再外链 gotify 文档', async () => {
     const wrapper = mountPlugins()
     useAuthStore().user = adminUser
     await flushPromises()
-    expect(wrapper.text()).toContain('Plugins are assigned per user from the Users page')
-    const link = wrapper.find('.empty-action-btn')
-    expect(link.exists()).toBe(true)
-    expect(link.text()).toBe('Add Plugins in Users')
-    expect(link.attributes('href')).toContain('/users')
+    expect(wrapper.text()).toContain('Load a plugin instance for this account')
+    const btn = wrapper.find('.empty-action-btn')
+    expect(btn.exists()).toBe(true)
+    expect(btn.text()).toBe('Add Plugin')
+    await btn.trigger('click')
+
+    expect(wrapper.findComponent({ name: 'CreatePluginModal' }).exists()).toBe(true)
     expect(wrapper.html()).not.toContain('gotify.net')
     wrapper.unmount()
   })
@@ -82,7 +86,7 @@ describe('Plugins 空态按角色分流', () => {
     const wrapper = mountPlugins()
     useAuthStore().user = adminUser
     await flushPromises()
-    expect(wrapper.text()).not.toContain('Add Plugins in Users')
+    expect(wrapper.find('.empty-action-btn').exists()).toBe(false)
     expect(wrapper.find('.plugin-card').exists()).toBe(true)
     wrapper.unmount()
   })

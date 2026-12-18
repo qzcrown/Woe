@@ -1,25 +1,33 @@
 <template>
   <BaseModal @close="onClose">
     <template #title>
-      <h3 class="title">{{ t('clients.editTitle') }}</h3>
+      <div class="slip-heading">
+        <p class="ds-eyebrow">{{ t('clients.editEyebrow') }}</p>
+        <h2 class="modal-title">{{ t('clients.editTitle') }}</h2>
+      </div>
     </template>
-    <form @submit.prevent="onSubmit" class="form">
-      <label class="field">
-        <span>{{ t('clients.name') }}</span>
-        <input v-model.trim="name" type="text" required :placeholder="client.name" />
-      </label>
+
+    <form class="form" @submit.prevent="onSubmit">
+      <UiField :label="t('clients.name')" :error="nameError">
+        <UiInput v-model="name" type="text" required :placeholder="client.name" />
+      </UiField>
+
 
       <p v-if="client.elevatedUntil" class="elevated-row">
-        <span>{{ t('clients.elevatedUntil') }}:</span>
-        <code>{{ elevatedUntilText }}</code>
+        <span class="elevated-label">{{ t('clients.elevatedUntil') }}</span>
+        <UiBadge tone="accent" mono dot>{{ elevatedUntilText }}</UiBadge>
       </p>
-      <p v-if="error" class="error">{{ error }}</p>
+
+      <p v-if="error" class="error-text" role="alert">{{ error }}</p>
     </form>
+
     <template #footer>
-      <button class="btn" @click="onClose" :disabled="submitting">{{ t('common.cancel') }}</button>
-      <button class="btn primary" @click="onSubmit" :disabled="submitting || !name">
+      <UiButton variant="secondary" :disabled="submitting" @click="onClose">
+        {{ t('common.cancel') }}
+      </UiButton>
+      <UiButton class="primary" variant="accent" :disabled="submitting || !name" @click="onSubmit">
         {{ submitting ? t('clients.updating') : t('clients.update') }}
-      </button>
+      </UiButton>
     </template>
   </BaseModal>
 </template>
@@ -28,6 +36,10 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BaseModal from './BaseModal.vue'
+import UiBadge from '@/components/ui/UiBadge.vue'
+import UiButton from '@/components/ui/UiButton.vue'
+import UiField from '@/components/ui/UiField.vue'
+import UiInput from '@/components/ui/UiInput.vue'
 import { clientApi } from '@/services/api'
 import { formatDateTime } from '@/utils/datetime'
 
@@ -39,9 +51,11 @@ const props = defineProps<{
 
 const emit = defineEmits<{ (e: 'close'): void; (e: 'updated'): void }>()
 
-const name = ref(props.client.name)
+const name = ref<string>(props.client.name)
 const submitting = ref(false)
 const error = ref('')
+
+const nameError = ref('')
 
 const elevatedUntilText = computed(() => formatDateTime(props.client.elevatedUntil))
 
@@ -49,14 +63,16 @@ const onClose = () => emit('close')
 
 const onSubmit = async () => {
   error.value = ''
-  if (!name.value) {
-    error.value = t('clients.nameRequired')
+  nameError.value = ''
+  const trimmedName = name.value.trim()
+  if (!trimmedName) {
+    nameError.value = t('clients.nameRequired')
     return
   }
   submitting.value = true
   try {
     await clientApi.updateClient(props.client.id, {
-      name: name.value,
+      name: trimmedName,
     })
     emit('updated')
     emit('close')
@@ -69,50 +85,42 @@ const onSubmit = async () => {
 </script>
 
 <style scoped>
-.title { margin: 0; font-size: 1.125rem; font-weight: 600; color: var(--color-text-primary); }
-.form { display: flex; flex-direction: column; gap: 0.75rem; }
-.field { display: flex; flex-direction: column; gap: 0.375rem; }
-.field span { color: var(--color-text-secondary); font-size: 0.875rem; }
-input {
-  border: 1px solid var(--color-border-primary);
-  border-radius: 0.375rem;
-  padding: 0.5rem;
-  font-size: 0.875rem;
-  background-color: var(--color-bg-primary);
-  color: var(--color-text-primary);
-  transition: var(--transition-interactive);
+.slip-heading {
+  min-width: 0;
 }
-input:focus {
-  outline: none;
-  border-color: var(--color-border-focus);
+
+.modal-title {
+  margin: 0;
+  font-size: var(--text-xl);
+  font-weight: 600;
+  line-height: var(--leading-snug);
+  letter-spacing: var(--tracking-tight);
+  color: var(--ink-1);
 }
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
 .elevated-row {
   display: flex;
-  align-items: baseline;
-  gap: 0.5rem;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
   margin: 0;
-  padding: 0.5rem 0.625rem;
-  background: var(--color-bg-hover);
-  border-radius: 0.375rem;
-  font-size: 0.875rem;
-  color: var(--color-text-secondary);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line-1);
+  border-radius: var(--radius-sm);
+  background-color: var(--paper-sunken);
 }
-.elevated-row code {
-  font-family: 'Courier New', monospace;
-  color: var(--color-text-primary);
-  word-break: break-all;
+
+.elevated-label {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--ink-3);
 }
-.error { color: var(--color-error); font-size: 0.875rem; }
-.btn {
-  padding: 0.5rem 1rem;
-  border: none;
-  border-radius: 0.375rem;
-  cursor: pointer;
-  background: var(--color-bg-active);
-  color: var(--color-text-secondary);
-  transition: var(--transition-interactive);
-}
-.btn.primary { background: var(--color-primary); color: var(--color-text-inverse); }
-.btn.primary:hover { background: var(--color-primary-hover); }
-.btn:disabled { opacity: 0.6; cursor: not-allowed; }
 </style>

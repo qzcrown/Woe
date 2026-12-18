@@ -39,6 +39,7 @@ export default {
     themeDark: '深色',
     themeAuto: '跟随系统',
     unknown: '未知',
+    none: '无',
     never: '从未',
     database: '数据库',
     version: '版本',
@@ -74,6 +75,11 @@ export default {
       typeInfo: '提示'
     }
   },
+  layout: {
+    brandCaption: '通知调度台',
+    navWorkspace: '工作台',
+    navSystem: '系统'
+  },
   login: {
     title: 'Woe',
     selfHosted: '自托管',
@@ -91,6 +97,8 @@ export default {
   setup: {
     title: '系统初始化',
     subtitle: '设置管理员账户',
+    eyebrow: '首次启动 · 管理员账户',
+    stamp: '初始化',
     adminUser: '管理员用户名',
     adminPassword: '管理员密码',
     confirmPassword: '确认密码',
@@ -137,6 +145,8 @@ export default {
     strengthStrong: '强'
   },
   dashboard: {
+    eyebrow: '调度台',
+    subtitle: '已派发消息、已注册应用与服务健康的实时读数。',
     stats: {
       serverStatus: '服务器状态'
     },
@@ -156,6 +166,10 @@ export default {
     lastConnected: '最后连接：{time}'
   },
   messages: {
+    eyebrow: '调度记录',
+    subtitle: '应用发出的全部通知，最新在前。',
+    activeFilters: '已启用筛选',
+    removeFilterNamed: '移除筛选 {label}',
     searchPlaceholder: '搜索消息...',
     clearSearch: '清除搜索',
     resetFilters: '重置筛选',
@@ -170,9 +184,12 @@ export default {
     deleteMultipleSuccess: '成功删除 {count} 条消息',
     deleteMultipleError: '删除消息失败',
     selectAll: '全选',
+    selectMessage: '选中此消息',
     deleteMessage: '删除消息',
     loadMore: '加载更多',
     noMoreMessages: '没有更多消息',
+    noSearchResults: '没有匹配的消息',
+    noSearchResultsDescription: '当前筛选或搜索条件下没有消息，试试放宽条件。',
     editorLoadFailed: '编辑器加载失败',
     loadApplicationsFailed: '加载应用列表失败',
     fetchError: '加载消息失败',
@@ -181,6 +198,7 @@ export default {
     loadingMessages: '正在加载消息...',
     emptyDescription: '当应用发送通知时，消息将显示在此处。'
     , sendNotification: '发送通知'
+    , sendEyebrow: '发送新通知'
     , send: '发送'
     , sentSuccessfully: '通知已发送'
     , sendFailed: '发送失败'
@@ -208,6 +226,7 @@ export default {
     copied: '已复制',
     codeFormat: '格式化',
     codeCopyError: '复制代码失败',
+    copyMessageError: '复制消息内容失败',
     previewRender: '渲染视图',
     backToEdit: '返回编辑',
     filterTags: '过滤标签',
@@ -221,6 +240,8 @@ export default {
     enableNotifications: '启用通知',
     messageDetail: '消息详情',
     messageDate: '日期',
+    messageId: 'ID',
+    copyMessage: '复制消息',
     extrasData: '扩展数据',
     tags: '标签',
     noTitle: '（无标题）',
@@ -229,6 +250,13 @@ export default {
   },
   applications: {
     add: '添加应用',
+    eyebrow: '通道登记簿',
+    subtitle: '每个应用是一条投递通道，拥有独立令牌用于发送消息。',
+    emptyEyebrow: '登记簿为空',
+    metaId: 'ID',
+    metaToken: '令牌',
+    tokenCached: '本地副本',
+    tokenUnavailable: '无本地副本',
     noApplications: '暂无应用',
     emptyDescription: '创建第一个应用，获取用于发送消息的令牌。',
     loadError: '加载应用失败',
@@ -257,6 +285,15 @@ export default {
   },
   clients: {
     add: '添加客户端',
+    eyebrow: '接入登记簿',
+    subtitle: '每个客户端是一份接入凭证，用于在设备或浏览器上消费消息。',
+    emptyEyebrow: '登记簿为空',
+    metaId: 'ID',
+    metaCreated: '登记时间',
+    noDeviceModel: '未上报设备型号',
+    createEyebrow: '新建凭证',
+    createdEyebrow: '凭证已创建',
+    editEyebrow: '编辑凭证',
     name: '客户端名称',
     noClients: '暂无客户端',
     emptyDescription: '设备注册接收通知后会显示在这里。',
@@ -280,9 +317,6 @@ export default {
     update: '更新',
     updating: '更新中...',
     updateError: '更新客户端失败：{error}',
-
-    platform: '平台',
-    deviceModel: '设备型号',
     tokenStatus: '令牌状态',
     elevatedUntil: '提权有效期',
     unknown: '未知',
@@ -303,6 +337,16 @@ export default {
   },
   users: {
     add: '添加用户',
+    eyebrow: '用户名册',
+    subtitle: '管理账号、每用户插件实例与插件权限。',
+    emptyEyebrow: '名册为空',
+    metaId: 'ID',
+    sectionBasic: '基本信息',
+    sectionDanger: '危险操作',
+    dangerDescription: '删除该用户将移除账号及其全部应用、客户端与插件实例。',
+    permissionsHint: '授予该用户访问插件模块的权限。',
+    createEyebrow: '新建账号',
+    editEyebrow: '编辑账号',
     noUsers: '暂无用户',
     emptyDescription: '创建用户账号以管理访问。',
     loadError: '加载用户失败',
@@ -362,6 +406,7 @@ export default {
   },
   editApplication: {
     title: '编辑应用',
+    eyebrow: '编辑通道',
     name: '名称',
     description: '描述',
     defaultPriority: '默认优先级',
@@ -374,6 +419,7 @@ export default {
   },
   createApplication: {
     title: '创建应用',
+    eyebrow: '新建通道',
     name: '名称',
     description: '描述',
     defaultPriority: '默认优先级',
@@ -387,6 +433,7 @@ export default {
     createError: '创建应用失败',
 
     createdTitle: '应用创建成功',
+    createdEyebrow: '通道已创建',
     tokenLabel: '应用令牌',
     tokenHint: '请立即复制并妥善保存此令牌。服务端仅在创建或重新生成时返回完整的新令牌；本浏览器保存的副本将在校验后用于展示。',
     copyToken: '复制令牌',
@@ -396,17 +443,24 @@ export default {
   },
   applicationDetail: {
     loading: '正在加载应用详情...',
+    eyebrow: '通道档案',
+    backToApplications: '返回应用列表',
     errorTitle: '加载应用出错',
     retry: '重试',
+    basicTitle: '通道',
+    basicDescription: '该应用的身份、图标与默认投递优先级。',
     noDescription: '暂无描述',
-    appId: '应用ID：',
-    defaultPriority: '默认优先级：',
-    lastUsed: '上次使用：',
-    internal: '内部应用：',
+    appId: '应用 ID',
+    defaultPriority: '默认优先级',
+    lastUsed: '上次使用',
+    internal: '内部应用',
     editApplication: '编辑',
     deleteApplication: '删除',
+    dangerTitle: '危险操作',
+    dangerDescription: '删除该应用会移除通道并永久作废其令牌。',
     tokenTitle: '应用令牌',
     tokenDescription: '使用此令牌通过 REST API 向该应用发送消息。',
+    tokenOnceHint: '服务端仅在创建或重新生成时返回完整令牌；本浏览器保存的副本在校验通过后可再次展示。',
     regenerateToken: '重新生成令牌',
     regenerateWarning: '确定要重新生成令牌吗？旧令牌将立即失效，所有使用方都需要更新为新令牌。',
     regenerated: '令牌已重新生成，请立即复制保存。',
@@ -453,12 +507,9 @@ export default {
     enable: '启用',
     disable: '禁用',
     loadingPlugins: '正在加载插件...',
-    emptyHintAdmin: '插件由管理员在用户页按用户添加（管理员也在此为自己添加），添加后回到这里配置和启停。',
-    emptyHintUser: '你还没有可用的插件。请联系管理员在用户页为你添加。',
-    addInUsers: '去用户页添加插件',
+    emptyHintAdmin: '从已安装的模块为账号装载一个插件实例，装载后即可在此配置和启停；也可在用户页为其他用户添加。',
+    emptyHintUser: '你还没有可用的插件。请联系管理员为你添加。',
     license: '许可证',
-    website: '网站',
-    capabilities: '功能',
     viewDetails: '查看详情',
     enabledSuccess: '插件 "{name}" 启用成功',
     disabledSuccess: '插件 "{name}" 禁用成功',
@@ -487,7 +538,21 @@ export default {
     configPlaceholder: '输入 YAML 配置...',
     updateSucceeded: '插件更新成功',
     updateError: '插件更新失败',
-    unavailable: '模块不可用'
+    unavailable: '模块不可用',
+    eyebrow: '模块登记簿',
+    subtitle: '为你的账号实例化的可装载投递与展示扩展。',
+    emptyEyebrow: '登记簿为空',
+    noAuthor: '未知作者',
+    metaId: 'ID',
+    metaModule: '模块',
+    metaCapabilities: '功能数',
+    metaLicense: '许可证',
+    createEyebrow: '新建模块',
+    editEyebrow: '编辑模块',
+    nameRequired: '请输入插件名称',
+    noAvailableTypes: '暂无可用的插件模块。',
+    iconHint: '上传图片以替换模块徽记。',
+    configHint: '按用户存储的 YAML；密钥字段读取时掩码、保存时加密。'
   },
   pluginDetail: {
     loadingDetails: '正在加载插件详情...',
@@ -514,9 +579,22 @@ export default {
     configReloadFailed: '已保存，但重新读取掩码配置失败',
     configInvalid: '配置无效，请检查字段',
     configConflict: '已保存的密钥无法复用，请重新输入密钥后保存',
-    configUnavailable: '密钥服务暂时不可用，请稍后重试'
+    configUnavailable: '密钥服务暂时不可用，请稍后重试',
+    eyebrow: '模块档案',
+    rename: '重命名',
+    backToPlugins: '返回插件列表',
+    basicTitle: '模块',
+    basicDescription: '该插件实例的身份、徽记与清单读数。',
+    metaId: 'ID',
+    configDescription: '按用户存储的 YAML；密钥字段读取时掩码、保存时加密。',
+    logsDescription: '该实例最近记录的执行。',
+    dangerTitle: '危险操作',
+    dangerDescription: '删除该实例会移除其配置与执行历史。',
+    deleteInstance: '删除实例',
+    errorTitle: '加载插件出错'
   },
   notificationSettings: {
+    eyebrow: '浏览器通道',
     title: '通知设置',
     description: '管理浏览器通知偏好设置',
     notSupported: '您的浏览器不支持桌面通知',
@@ -555,6 +633,7 @@ export default {
     testFailed: '测试通知发送失败，请检查您的设置'
   },
   settings: {
+    eyebrow: '偏好设置',
     title: '设置',
     description: '管理您的账户和应用程序设置',
     notifications: '通知设置',

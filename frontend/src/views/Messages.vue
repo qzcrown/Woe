@@ -1,117 +1,134 @@
 <template>
   <Layout>
     <div class="messages">
-  <div class="page-header">
-    <h1 class="page-title">{{ $t('common.messages') }}</h1>
-    <div class="page-actions">
-      <button
-        v-if="canSendNotification"
-        @click="openSendModal"
-        class="send-btn"
+      <UiPageHeader
+        :eyebrow="$t('messages.eyebrow')"
+        :title="$t('common.messages')"
+        :subtitle="$t('messages.subtitle')"
       >
-        {{ $t('messages.sendNotification') }}
-      </button>
-      <button type="button" class="refresh-btn" @click="refreshMessages" :disabled="loading">
-        <RefreshCw :size="14" aria-hidden="true" :class="{ spinning: loading }" />
-        <span>{{ loading ? $t('common.loading') : $t('common.refresh') }}</span>
-      </button>
-      <button
-        v-if="selectedMessages.length > 0"
-        @click="deleteSelectedMessages"
-        :disabled="deleting"
-        class="delete-selected-btn"
-      >
-        <LoadingSpinner v-if="deleting" size="small" variant="dots" />
-        <span v-else>{{ $t('messages.deleteSelected', { count: selectedMessages.length }) }}</span>
-      </button>
-    </div>
-  </div>
+        <template #actions>
+          <UiButton v-if="canSendNotification" variant="accent" @click="openSendModal">
+            <Send :size="14" aria-hidden="true" />
+            <span>{{ $t('messages.sendNotification') }}</span>
+          </UiButton>
+          <UiButton variant="secondary" :disabled="loading" @click="refreshMessages">
+            <RefreshCw :size="14" aria-hidden="true" :class="{ spinning: loading }" />
+            <span>{{ loading ? $t('common.loading') : $t('common.refresh') }}</span>
+          </UiButton>
+          <UiButton
+            v-if="selectedMessages.length > 0"
+            variant="danger"
+            :disabled="deleting"
+            @click="deleteSelectedMessages"
+          >
+            <LoadingSpinner v-if="deleting" class="btn-spinner" size="small" variant="dots" />
+            <span v-else>{{ $t('messages.deleteSelected', { count: selectedMessages.length }) }}</span>
+          </UiButton>
+        </template>
+      </UiPageHeader>
 
-      <div v-if="error" class="error-message">
+      <p v-if="error" class="banner banner-danger" role="alert">
         {{ error }}
-      </div>
+      </p>
 
 
-      <div v-if="shouldShowNotificationPrompt" class="notification-prompt">
-        <div class="prompt-content">
-          <div class="prompt-icon">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
-              <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
-            </svg>
-          </div>
-          <div class="prompt-text">
-            <h3>{{ $t('messages.enableBrowserNotifications') }}</h3>
-            <p>{{ $t('messages.enableBrowserNotificationsDescription') }}</p>
-          </div>
-          <div class="prompt-actions">
-            <button @click="requestNotificationPermission" class="btn btn-primary">
-              {{ $t('messages.enableNotifications') }}
-            </button>
-            <button @click="dismissNotificationPrompt" class="btn btn-secondary">
-              {{ $t('messages.dismiss') }}
-            </button>
-          </div>
+      <div v-if="shouldShowNotificationPrompt" class="card prompt-slip">
+        <div class="prompt-icon">
+          <Bell :size="20" aria-hidden="true" />
+        </div>
+        <div class="prompt-text">
+          <h3>{{ $t('messages.enableBrowserNotifications') }}</h3>
+          <p>{{ $t('messages.enableBrowserNotificationsDescription') }}</p>
+        </div>
+        <div class="prompt-actions">
+          <UiButton variant="primary" @click="requestNotificationPermission">
+            {{ $t('messages.enableNotifications') }}
+          </UiButton>
+          <UiButton variant="secondary" @click="dismissNotificationPrompt">
+            {{ $t('messages.dismiss') }}
+          </UiButton>
         </div>
       </div>
 
 
       <MessageFilters
+        ref="messageFiltersRef"
         :applications="applications"
         @change="handleFilterChange"
       />
 
-      <div class="messages-container">
-        <div class="messages-list">
+      <div class="messages-list">
 
           <div class="select-all-container">
             <label class="checkbox-label">
               <input
                 type="checkbox"
                 :checked="allSelected"
-                @change="toggleSelectAll"
                 class="checkbox"
+                @change="toggleSelectAll"
               />
               {{ $t('messages.selectAll') }}
             </label>
           </div>
 
-          <div
+          <article
             v-for="message in filteredMessages"
             :key="message.id"
-            class="message-card"
-            :class="{ 'message-selected': selectedMessages.includes(message.id) }"
+            class="card slip"
+            :class="[
+              `card-stripe-${stripeTone(message.priority)}`,
+              { 'message-selected': selectedMessages.includes(message.id) }
+            ]"
+            tabindex="0"
+            role="button"
+            :aria-label="message.title || $t('messages.content')"
             @click="openMessageDetail(message)"
+            @keydown.self.enter.prevent="openMessageDetail(message)"
+            @keydown.self.space.prevent="openMessageDetail(message)"
           >
             <div class="message-header">
-              <div class="message-checkbox" @click.stop>
+
+              <label class="message-checkbox" @click.stop>
                 <input
                   type="checkbox"
                   :checked="selectedMessages.includes(message.id)"
+                  class="checkbox message-select-checkbox"
+                  :aria-label="message.title || $t('messages.selectMessage')"
                   @change="toggleMessageSelection(message.id)"
-                  class="checkbox"
                 />
-              </div>
+              </label>
               <h3 class="message-title">{{ message.title }}</h3>
               <div class="message-meta">
                 <span class="message-priority" :class="`priority-${getPriorityLevel(message.priority ?? 1)}`">
                   {{ getPriorityLabel(message.priority, t) }}
                 </span>
-                <button type="button" class="delete-btn" @click.stop="deleteMessage(message.id)"
-                  :title="$t('messages.deleteMessage')" :aria-label="$t('messages.deleteMessage')">
+                <button
+                  type="button"
+                  class="btn btn-icon btn-sm btn-ghost delete-btn"
+                  @click.stop="deleteMessage(message.id)"
+                  :title="$t('messages.deleteMessage')"
+                  :aria-label="$t('messages.deleteMessage')"
+                >
                   <Trash2 :size="14" aria-hidden="true" />
                 </button>
               </div>
             </div>
             <p class="message-content">{{ message.message }}</p>
             <div v-if="getMessageTags(message).length" class="message-tags">
-              <span v-for="tag in getMessageTags(message)" :key="tag" class="tag-chip">{{ tag }}</span>
+              <UiBadge
+                v-for="tag in getMessageTags(message)"
+                :key="tag"
+                class="tag-chip"
+                mono
+              >
+                {{ tag }}
+              </UiBadge>
             </div>
             <div class="message-footer">
               <span class="message-time" :title="formatDateTime(message.date)">{{ formatRelativeTime(message.date) }}</span>
               <span class="message-app-name">{{ getApplicationName(message.appid) }}</span>
             </div>
-          </div>
+          </article>
 
           <EmptyState
             v-if="messages.length === 0 && !loading"
@@ -120,10 +137,24 @@
             :description="$t('messages.emptyDescription')"
           >
             <template #actions>
-              <button type="button" class="refresh-btn" @click="refreshMessages" :disabled="loading">
+              <UiButton variant="secondary" :disabled="loading" @click="refreshMessages">
                 <RefreshCw :size="14" aria-hidden="true" />
                 <span>{{ $t('common.refresh') }}</span>
-              </button>
+              </UiButton>
+            </template>
+          </EmptyState>
+
+
+          <EmptyState
+            v-else-if="messages.length > 0 && filteredMessages.length === 0 && !loading"
+            type="search"
+            :title="$t('messages.noSearchResults')"
+            :description="$t('messages.noSearchResultsDescription')"
+          >
+            <template #actions>
+              <UiButton variant="secondary" @click="clearFilters">
+                <span>{{ $t('messages.resetFilters') }}</span>
+              </UiButton>
             </template>
           </EmptyState>
 
@@ -133,14 +164,15 @@
 
 
           <div v-if="hasMore && !loading" class="load-more-container">
-            <button
-              @click="loadMore"
-              :disabled="loadingMore"
+            <UiButton
               class="load-more-btn"
+              variant="secondary"
+              :disabled="loadingMore"
+              @click="loadMore"
             >
-              <LoadingSpinner v-if="loadingMore" size="small" variant="dots" />
+              <LoadingSpinner v-if="loadingMore" class="btn-spinner" size="small" variant="dots" />
               <span v-else>{{ $t('messages.loadMore') }}</span>
-            </button>
+            </UiButton>
           </div>
 
 
@@ -148,7 +180,6 @@
             {{ $t('messages.noMoreMessages') }}
           </div>
         </div>
-      </div>
 
       <SendNotificationModal
         v-if="showSendModal"
@@ -171,11 +202,14 @@ import { getPriorityLevel, getPriorityLabel } from '@/utils/priority'
 import { ref, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
-import { RefreshCw, Trash2 } from '@lucide/vue'
+import { Bell, RefreshCw, Send, Trash2 } from '@lucide/vue'
 import Layout from '@/components/Layout.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import LoadingSpinner from '@/components/LoadingSpinner.vue'
 import MessageFilters from '@/components/MessageFilters.vue'
+import UiBadge from '@/components/ui/UiBadge.vue'
+import UiButton from '@/components/ui/UiButton.vue'
+import UiPageHeader from '@/components/ui/UiPageHeader.vue'
 import { useMessagesStore } from '@/stores/messages'
 import { useAuthStore } from '@/stores/auth'
 import SendNotificationModal from '@/components/SendNotificationModal.vue'
@@ -251,9 +285,25 @@ const allSelected = computed(() => {
 
 
 
+const messageFiltersRef = ref<InstanceType<typeof MessageFilters> | null>(null)
+
+function clearFilters() {
+  filters.value = { applicationId: '', priority: '', search: '' }
+  messageFiltersRef.value?.resetFilters()
+  selectedMessages.value = []
+}
+
+
+
 const getApplicationName = (appid: number) => {
   const app = applications.value.find(a => a.id === appid)
   return app?.name || t('messages.unknownApplication')
+}
+
+
+const stripeTone = (priority: number | undefined) => {
+  const tones = ['info', 'neutral', 'warning', 'danger']
+  return tones[getPriorityLevel(priority ?? 1)]
 }
 
 
@@ -457,67 +507,247 @@ const dismissNotificationPrompt = () => {
 </script>
 
 <style scoped>
-.messages {
-  max-width: 800px;
-  margin: 0 auto;
+.banner {
+  margin: 0 0 var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line-1);
+  border-left-width: 3px;
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
 }
 
-.page-header {
+.banner-danger {
+  background-color: var(--tone-danger-bg);
+  border-left-color: var(--tone-danger);
+  color: var(--tone-danger-text);
+}
+
+
+.prompt-slip {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  margin-bottom: 2rem;
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+  padding: var(--space-4) var(--space-5);
+  border-left: 3px solid var(--tone-info);
 }
 
-.page-title {
-  font-size: 2rem;
-  font-weight: bold;
-  color: var(--color-text-primary);
-  margin: 0;
-}
-
-.page-actions {
-  display: flex;
-  gap: 1rem;
-}
-
-.send-btn {
-  padding: 0.5rem 1rem;
-  background-color: var(--color-success);
-  color: var(--color-text-inverse);
-  border: none;
-  border-radius: 0.375rem;
-  cursor: pointer;
-  transition: background-color 0.2s;
-}
-
-.send-btn:hover {
-  background-color: var(--color-success-hover);
-}
-
-.refresh-btn {
+.prompt-icon {
   display: inline-flex;
   align-items: center;
-  gap: 0.375rem;
-  padding: 0.5rem 1rem;
-  background-color: var(--color-primary);
-  color: var(--color-text-inverse);
-  border: none;
-  border-radius: 0.375rem;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-sm);
+  background-color: var(--tone-info-bg);
+  color: var(--tone-info);
+}
+
+.prompt-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.prompt-text h3 {
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-base);
+  font-weight: 600;
+  color: var(--ink-1);
+}
+
+.prompt-text p {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+  color: var(--ink-3);
+}
+
+.prompt-actions {
+  display: flex;
+  flex-shrink: 0;
+  gap: var(--space-2);
+}
+
+
+.messages-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  max-height: 70vh;
+  overflow-y: auto;
+  padding-right: var(--space-1);
+}
+
+.select-all-container {
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--line-1);
+  border-radius: var(--radius-sm);
+  background-color: var(--paper-sunken);
+}
+
+.checkbox-label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-family: var(--font-display);
+  font-size: var(--text-sm);
+  color: var(--ink-2);
   cursor: pointer;
-  transition: background-color 0.2s;
 }
 
-.refresh-btn:hover:not(:disabled) {
-  background-color: var(--color-primary-hover);
+.checkbox {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--color-primary);
 }
 
-.refresh-btn:disabled {
-  background-color: var(--color-text-muted);
-  cursor: not-allowed;
+
+.message-select-checkbox {
+  width: 18px;
+  height: 18px;
+  cursor: pointer;
 }
 
-.refresh-btn .spinning {
+
+.slip {
+  padding: var(--space-4) var(--space-5);
+  cursor: pointer;
+  transition: var(--transition-interactive);
+}
+
+.slip:hover {
+  background-color: var(--paper-hover);
+}
+
+.slip:active {
+  transform: translateY(1px);
+}
+
+
+
+.slip.message-selected,
+.slip.message-selected:hover {
+  background-color: var(--accent-soft);
+  border-top-color: var(--accent);
+  border-right-color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+
+.message-header {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  margin-bottom: var(--space-2);
+}
+
+.message-checkbox {
+  flex-shrink: 0;
+
+  margin: -6px;
+  padding: 6px;
+  padding-top: 8px;
+}
+
+.message-title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: 600;
+  line-height: var(--leading-snug);
+  letter-spacing: var(--tracking-tight);
+  color: var(--ink-1);
+}
+
+.message-meta {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.message-priority {
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-pill);
+  font-family: var(--font-display);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.priority-0 { background: var(--color-priority-low-bg); color: var(--color-priority-low-text); }
+.priority-1 { background: var(--color-priority-normal-bg); color: var(--color-priority-normal-text); }
+.priority-2 { background: var(--color-priority-high-bg); color: var(--color-priority-high-text); }
+.priority-3 { background: var(--color-priority-emergency-bg); color: var(--color-priority-emergency-text); }
+
+.delete-btn {
+  color: var(--tone-danger-text);
+}
+
+.delete-btn:hover:not(:disabled) {
+  background-color: var(--tone-danger-bg);
+  color: var(--tone-danger-text);
+}
+
+.message-content {
+  margin-bottom: var(--space-3);
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  line-height: var(--leading-relaxed);
+  color: var(--ink-2);
+}
+
+.message-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.message-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px dashed var(--line-1);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--text-xs);
+  color: var(--ink-3);
+}
+
+.message-app-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.loading-container {
+  display: flex;
+  justify-content: center;
+  padding: var(--space-8);
+}
+
+.load-more-container {
+  display: flex;
+  justify-content: center;
+  padding: var(--space-2);
+}
+
+.no-more-messages {
+  padding: var(--space-3);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  text-align: center;
+  color: var(--ink-3);
+}
+
+.spinning {
   animation: message-refresh-spin 1s linear infinite;
 }
 
@@ -532,347 +762,28 @@ const dismissNotificationPrompt = () => {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .refresh-btn .spinning {
+  .spinning {
     animation: none;
   }
 }
 
-.error-message {
-  background-color: var(--color-error-bg);
-  color: var(--color-error);
-  padding: 1rem;
-  border-radius: 0.375rem;
-  margin-bottom: 1rem;
-  border: 1px solid var(--color-error);
-}
-
-.messages-container {
-  background: var(--color-bg-primary);
-  border-radius: 0.75rem;
-  box-shadow: var(--shadow-sm);
-  overflow: hidden;
-}
-
-.messages-list {
-  max-height: 70vh;
-  overflow-y: auto;
-}
-
-.message-card {
-  padding: 1.5rem;
-  border-bottom: 1px solid var(--color-border-primary);
-  transition: background-color 0.2s;
-  cursor: pointer;
-}
-
-.message-card:hover {
-  background-color: var(--color-bg-tertiary);
-}
-
-.message-card:last-child {
-  border-bottom: none;
-}
-
-.message-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  margin-bottom: 0.75rem;
-}
-
-.message-title {
-  font-size: 1.125rem;
-  font-weight: 600;
-  color: var(--color-text-primary);
-  margin: 0;
-  flex: 1;
-  margin-right: 1rem;
-  line-height: 1.4;
-}
-
-.message-meta {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  flex-shrink: 0;
-}
-
-.message-priority {
-  padding: 0.25rem 0.5rem;
-  border-radius: 0.25rem;
-  font-size: 0.75rem;
-  font-weight: 500;
-  white-space: nowrap;
-}
-
-.priority-0 { background: var(--color-priority-low-bg); color: var(--color-priority-low-text); }
-.priority-1 { background: var(--color-priority-normal-bg); color: var(--color-priority-normal-text); }
-.priority-2 { background: var(--color-priority-high-bg); color: var(--color-priority-high-text); }
-.priority-3 { background: var(--color-priority-emergency-bg); color: var(--color-priority-emergency-text); }
-
-.delete-btn {
-  width: 24px;
-  height: 24px;
-  background: var(--color-error);
-  color: var(--color-text-inverse);
-  border: none;
-  border-radius: 0.25rem;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: background-color 0.2s;
-}
-
-.delete-btn:hover {
-  background: var(--color-error-hover);
-}
-
-
-.refresh-btn:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 2px;
-}
-
-.delete-btn:focus-visible {
-  outline: 2px solid var(--color-error);
-  outline-offset: 2px;
-}
-
-.message-content {
-  color: var(--color-text-secondary);
-  font-size: 1rem;
-  line-height: 1.6;
-  margin-bottom: 1rem;
-}
-
-.message-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.375rem;
-  margin: -0.5rem 0 0.875rem;
-}
-
-.tag-chip {
-  display: inline-block;
-  padding: 0.1875rem 0.5rem;
-  border-radius: 9999px;
-  background: var(--color-bg-hover);
-  color: var(--color-text-secondary);
-  font-size: 0.75rem;
-  font-weight: 500;
-}
-
-.message-footer {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  color: var(--color-text-tertiary);
-  font-size: 0.875rem;
-}
-
-.loading-container {
-  display: flex;
-  justify-content: center;
-  padding: 2rem;
-}
-
-.load-more-container {
-  display: flex;
-  justify-content: center;
-  padding: 1rem;
-}
-
-.load-more-btn {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.5rem 1.5rem;
-  background-color: var(--color-bg-hover);
-  color: var(--color-text-secondary);
-  border: 1px solid var(--color-border-secondary);
-  border-radius: 0.375rem;
-  cursor: pointer;
-  font-size: 0.875rem;
-  transition: var(--transition-interactive);
-}
-
-.load-more-btn:hover:not(:disabled) {
-  background-color: var(--color-bg-active);
-}
-
-.load-more-btn:disabled {
-  opacity: 0.7;
-  cursor: not-allowed;
-}
-
-.no-more-messages {
-  text-align: center;
-  color: var(--color-text-muted);
-  padding: 1rem;
-  font-size: 0.875rem;
-  font-style: italic;
-}
-
-
-.select-all-container {
-  padding: 0.75rem 1rem;
-  border-bottom: 1px solid var(--color-border-primary);
-  background-color: var(--color-bg-tertiary);
-}
-
-.checkbox-label {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: 0.875rem;
-  color: var(--color-text-secondary);
-  cursor: pointer;
-}
-
-.checkbox {
-  width: 16px;
-  height: 16px;
-  accent-color: var(--color-primary);
-}
-
-.message-selected {
-  background-color: var(--color-info-bg);
-  border-left: 3px solid var(--color-primary);
-}
-
-.message-checkbox {
-  margin-right: 0.75rem;
-}
-
-.delete-selected-btn {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.5rem 1rem;
-  background-color: var(--color-error);
-  color: var(--color-text-inverse);
-  border: none;
-  border-radius: 0.375rem;
-  cursor: pointer;
-  font-size: 0.875rem;
-  font-weight: 500;
-  transition: var(--transition-interactive);
-}
-
-.delete-selected-btn:hover:not(:disabled) {
-  background-color: var(--color-error-hover);
-}
-
-.delete-selected-btn:disabled {
-  opacity: 0.7;
-  cursor: not-allowed;
-}
-
-
-.notification-prompt {
-  background-color: var(--color-info-bg);
-  border: 1px solid var(--color-info);
-  border-radius: 0.5rem;
-  margin-bottom: 1rem;
-  padding: 1rem;
-}
-
-.prompt-content {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-}
-
-.prompt-icon {
-  flex-shrink: 0;
-  color: var(--color-info);
-}
-
-.prompt-text {
-  flex: 1;
-}
-
-.prompt-text h3 {
-  font-size: 1rem;
-  font-weight: 600;
-  color: var(--color-text-primary);
-  margin: 0 0 0.25rem 0;
-}
-
-.prompt-text p {
-  font-size: 0.875rem;
-  color: var(--color-text-tertiary);
-  margin: 0;
-  line-height: 1.4;
-}
-
-.prompt-actions {
-  display: flex;
-  gap: 0.5rem;
-  flex-shrink: 0;
-}
-
-.btn {
-  padding: 0.5rem 1rem;
-  border-radius: 0.375rem;
-  font-size: 0.875rem;
-  font-weight: 500;
-  cursor: pointer;
-  transition: var(--transition-interactive);
-  border: none;
-}
-
-.btn-primary {
-  background-color: var(--color-primary);
-  color: var(--color-text-inverse);
-}
-
-.btn-primary:hover {
-  background-color: var(--color-primary-hover);
-}
-
-.btn-secondary {
-  background-color: var(--color-bg-hover);
-  color: var(--color-text-secondary);
-  border: 1px solid var(--color-border-secondary);
-}
-
-.btn-secondary:hover {
-  background-color: var(--color-bg-active);
-}
-
 @media (max-width: 768px) {
-  .page-header {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 1rem;
-  }
-
-  .message-header {
-    flex-direction: column;
-    gap: 0.5rem;
-  }
-
-  .message-title {
-    margin-right: 0;
-  }
-
-  .message-footer {
+  .prompt-slip {
     flex-direction: column;
     align-items: flex-start;
-    gap: 0.25rem;
-  }
-
-  .prompt-content {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0.75rem;
   }
 
   .prompt-actions {
     width: 100%;
     justify-content: flex-end;
+  }
+
+  .message-header {
+    flex-wrap: wrap;
+  }
+
+  .message-title {
+    flex-basis: calc(100% - var(--space-8));
   }
 }
 </style>

@@ -1,49 +1,84 @@
 <template>
   <Layout>
     <div class="users">
-      <div class="page-header">
-        <h1 class="page-title">{{ $t('common.users') }}</h1>
-        <button @click="showCreateModal = true" class="create-btn">{{ $t('users.add') }}</button>
-      </div>
+      <UiPageHeader
+        :eyebrow="$t('users.eyebrow')"
+        :title="$t('common.users')"
+        :subtitle="$t('users.subtitle')"
+      >
+        <template #meta>
+          <span>{{ users.length }}</span>
+        </template>
+        <template #actions>
+          <UiButton class="create-btn" variant="accent" @click="showCreateModal = true">
+            <Plus :size="14" aria-hidden="true" />
+            <span>{{ $t('users.add') }}</span>
+          </UiButton>
+        </template>
+      </UiPageHeader>
 
       <div v-if="loading" class="loading-container">
         <LoadingSpinner :text="$t('users.loadingUsers')" />
       </div>
 
-      <div v-else-if="listError" class="error-message">{{ listError }}</div>
+      <p v-else-if="listError" class="banner banner-danger" role="alert">{{ listError }}</p>
 
       <div v-else class="users-list">
-        <div v-for="user in users" :key="user.id" class="user-card">
-          <div class="user-header">
+
+        <article
+          v-for="user in users"
+          :key="user.id"
+          class="card card-ticket user-card"
+          :class="`card-stripe-${stripeTone(user)}`"
+        >
+          <header class="card-header user-header">
             <div class="user-info">
               <UserAvatar :user="user" size="medium" :show-tooltip="true" />
-              <div class="user-text">
-                <h3>{{ user.nickname || user.name }}</h3>
-                <p class="user-email">{{ user.email }}</p>
-                <p class="user-role">{{ user.admin ? $t('users.administrator') : $t('users.user') }}</p>
+              <div class="card-header-text user-text">
+                <h3 class="card-title">{{ user.nickname || user.name }}</h3>
+                <p class="card-subtitle user-email">{{ user.email }}</p>
+                <div class="user-badges">
+                  <UiBadge :tone="user.admin ? 'accent' : 'neutral'">
+                    {{ user.admin ? $t('users.administrator') : $t('users.user') }}
+                  </UiBadge>
+                  <UiBadge :tone="user.disabled ? 'warning' : 'success'" dot>
+                    {{ user.disabled ? $t('users.disabled') : $t('users.enabled') }}
+                  </UiBadge>
+                  <UiBadge mono>{{ user.id }}</UiBadge>
+                </div>
                 <p v-if="user.description" class="user-description">{{ user.description }}</p>
               </div>
             </div>
-            <div class="user-actions">
-              <button type="button" class="toggle-btn" @click="toggleUserDetails(user.id)"
-                :aria-expanded="expandedUsers.has(user.id)">
+            <div class="card-actions user-actions">
+              <UiButton
+                class="toggle-btn"
+                variant="secondary"
+                size="sm"
+                :aria-expanded="expandedUsers.has(user.id)"
+                @click="toggleUserDetails(user.id)"
+              >
                 <ChevronUp v-if="expandedUsers.has(user.id)" :size="14" aria-hidden="true" />
                 <ChevronDown v-else :size="14" aria-hidden="true" />
                 <span>{{ expandedUsers.has(user.id) ? $t('users.hideDetails') : $t('users.showDetails') }}</span>
-              </button>
-              <button type="button" class="edit-btn" @click="editUser(user)">
+              </UiButton>
+              <UiButton class="edit-btn" variant="secondary" size="sm" @click="editUser(user)">
                 <Pencil :size="14" aria-hidden="true" />
                 <span>{{ $t('common.edit') }}</span>
-              </button>
-              <button @click="toggleUserDisabled(user)" :class="['disable-btn', user.disabled ? 'enabled' : 'disabled']">
+              </UiButton>
+              <UiButton
+                class="disable-btn"
+                :variant="user.disabled ? 'accent' : 'secondary'"
+                size="sm"
+                @click="toggleUserDisabled(user)"
+              >
                 {{ user.disabled ? $t('common.enable') : $t('common.disable') }}
-              </button>
-              <button type="button" class="delete-btn" @click="deleteUser(user.id)">
+              </UiButton>
+              <UiButton class="delete-btn" variant="danger" size="sm" @click="deleteUser(user.id)">
                 <Trash2 :size="14" aria-hidden="true" />
                 <span>{{ $t('common.delete') }}</span>
-              </button>
+              </UiButton>
             </div>
-          </div>
+          </header>
 
           <div v-if="expandedUsers.has(user.id)" class="user-details">
             <div v-if="loadingDetails.has(user.id)" class="details-loading">
@@ -51,84 +86,127 @@
             </div>
             <div v-else class="details-content">
 
-              <div class="detail-section">
-                <h4>{{ $t('common.applications') }} ({{ getUserDetails(user.id)?.applications?.length || 0 }})</h4>
+              <UiCard class="detail-section" :title="$t('users.sectionBasic')" stripe="info" ticket>
+                <dl class="meta-list">
+                  <div class="meta-item">
+                    <dt>{{ $t('users.metaId') }}</dt>
+                    <dd>{{ user.id }}</dd>
+                  </div>
+                  <div class="meta-item">
+                    <dt>{{ $t('common.username') }}</dt>
+                    <dd>{{ user.name }}</dd>
+                  </div>
+                  <div class="meta-item">
+                    <dt>{{ $t('users.email') }}</dt>
+                    <dd>{{ user.email }}</dd>
+                  </div>
+                  <div class="meta-item">
+                    <dt>{{ $t('users.administrator_label') }}</dt>
+                    <dd>{{ user.admin ? $t('common.yes') : $t('common.no') }}</dd>
+                  </div>
+                </dl>
+              </UiCard>
+
+
+              <UiCard class="detail-section" ticket>
+                <template #header>
+                  <h3 class="card-title">
+                    {{ $t('common.applications') }} ({{ getUserDetails(user.id)?.applications?.length || 0 }})
+                  </h3>
+                </template>
                 <div v-if="getUserDetails(user.id)?.applications?.length" class="detail-list">
                   <div v-for="app in getUserDetails(user.id)?.applications" :key="app.id" class="detail-item">
                     <span class="item-name">{{ app.name }}</span>
                     <span class="item-desc">{{ app.description || $t('users.noDescription') }}</span>
                   </div>
                 </div>
-                <div v-else class="empty-detail">{{ $t('users.noApplications') }}</div>
-              </div>
+                <p v-else class="empty-detail">{{ $t('users.noApplications') }}</p>
+              </UiCard>
 
 
-              <div class="detail-section">
-                <h4>{{ $t('common.clients') }} ({{ getUserDetails(user.id)?.clients?.length || 0 }})</h4>
+              <UiCard class="detail-section" ticket>
+                <template #header>
+                  <h3 class="card-title">
+                    {{ $t('common.clients') }} ({{ getUserDetails(user.id)?.clients?.length || 0 }})
+                  </h3>
+                </template>
                 <div v-if="getUserDetails(user.id)?.clients?.length" class="detail-list">
                   <div v-for="client in getUserDetails(user.id)?.clients" :key="client.id" class="detail-item">
                     <span class="item-name">{{ client.name }}</span>
                     <span class="item-desc">{{ client.lastUsed ? $t('users.lastUsedAt', { time: formatDate(client.lastUsed) }) : $t('users.neverUsed') }}</span>
                   </div>
                 </div>
-                <div v-else class="empty-detail">{{ $t('users.noClients') }}</div>
-              </div>
+                <p v-else class="empty-detail">{{ $t('users.noClients') }}</p>
+              </UiCard>
 
 
-              <div class="detail-section">
-                <div class="detail-header">
-                  <h4>{{ $t('common.plugins') }} ({{ getUserDetails(user.id)?.plugins?.length || 0 }})</h4>
-                  <button
-                    type="button"
-                    @click="openCreatePluginModal(user.id)"
+              <UiCard class="detail-section" ticket>
+                <template #header>
+                  <h3 class="card-title">
+                    {{ $t('common.plugins') }} ({{ getUserDetails(user.id)?.plugins?.length || 0 }})
+                  </h3>
+                </template>
+                <template #actions>
+                  <UiButton
                     class="add-plugin-small-btn"
+                    variant="secondary"
+                    size="sm"
+                    @click="openCreatePluginModal(user.id)"
                   >
                     <Plus :size="12" aria-hidden="true" />
                     <span>{{ $t('plugins.addPlugin') }}</span>
-                  </button>
-                </div>
+                  </UiButton>
+                </template>
                 <div v-if="getUserDetails(user.id)?.plugins?.length" class="detail-list">
                   <div v-for="plugin in getUserDetails(user.id)?.plugins" :key="plugin.id" class="detail-item">
                     <div class="item-info">
                       <span class="item-name">{{ plugin.name }}</span>
-                      <span :class="['item-status', plugin.enabled ? 'enabled' : 'disabled']">
+                      <UiBadge :tone="plugin.enabled ? 'success' : 'neutral'" dot>
                         {{ plugin.enabled ? $t('common.enabled') : $t('common.disabled') }}
-                      </span>
+                      </UiBadge>
 
-                      <span
+                      <UiBadge
                         v-if="plugin.availability === 'unavailable'"
-                        class="item-status unavailable"
+                        tone="warning"
                       >
                         {{ $t('plugins.unavailable') }}
-                      </span>
+                      </UiBadge>
                     </div>
                     <div class="item-actions">
-                      <button
-                        type="button"
-                        @click="openEditPluginModal(plugin)"
+                      <UiButton
                         class="edit-plugin-small-btn"
+                        variant="secondary"
+                        size="sm"
+                        @click="openEditPluginModal(plugin)"
                       >
                         <Pencil :size="12" aria-hidden="true" />
                         <span>{{ $t('common.edit') }}</span>
-                      </button>
-                      <button
-                        type="button"
-                        @click="deleteUserPlugin(user.id, plugin.id, plugin.name)"
-                        :class="['delete-plugin-small-btn', { loading: deletingUserPlugin?.userId === user.id && deletingUserPlugin?.pluginId === plugin.id }]"
+                      </UiButton>
+                      <UiButton
+                        class="delete-plugin-small-btn"
+                        variant="danger"
+                        size="sm"
+                        :loading="deletingUserPlugin?.userId === user.id && deletingUserPlugin?.pluginId === plugin.id"
                         :disabled="deletingUserPlugin?.userId === user.id && deletingUserPlugin?.pluginId === plugin.id"
+                        @click="deleteUserPlugin(user.id, plugin.id, plugin.name)"
                       >
                         <Trash2 :size="12" aria-hidden="true" />
                         <span>{{ $t('common.delete') }}</span>
-                      </button>
+                      </UiButton>
                     </div>
                   </div>
                 </div>
-                <div v-else class="empty-detail">{{ $t('users.noPlugins') }}</div>
-              </div>
+                <p v-else class="empty-detail">{{ $t('users.noPlugins') }}</p>
+              </UiCard>
 
 
-              <div class="detail-section plugin-permissions-section">
-                <h4>{{ $t('users.pluginPermissions') }}</h4>
+              <UiCard
+                class="detail-section plugin-permissions-section"
+                :title="$t('users.pluginPermissions')"
+                :subtitle="$t('users.permissionsHint')"
+                stripe="accent"
+                ticket
+              >
                 <div class="plugin-permissions-list">
                   <label
                     v-for="plugin in availablePlugins"
@@ -143,21 +221,24 @@
                     <span class="plugin-path">{{ plugin.name }}</span>
                   </label>
                 </div>
-                <button
-                  @click="savePluginPermissions(user.id)"
+                <UiButton
                   class="save-permissions-btn"
+                  variant="accent"
+                  size="sm"
+                  :loading="savingPermissions.has(user.id)"
                   :disabled="savingPermissions.has(user.id)"
+                  @click="savePluginPermissions(user.id)"
                 >
                   {{ savingPermissions.has(user.id) ? $t('common.saving') : $t('common.save') }}
-                </button>
-              </div>
+                </UiButton>
+              </UiCard>
 
 
               <template v-if="canManageQuotas(authStore.user) && adminPanels.length > 0">
                 <div
                   v-for="panel in adminPanels"
                   :key="`${panel.modulePath}-${pluginInstancesRevision}`"
-                  class="detail-section"
+                  class="detail-section plugin-panel-host"
                 >
                   <component
                     :is="panel.component"
@@ -167,14 +248,29 @@
                   />
                 </div>
               </template>
+
+
+              <UiCard
+                class="detail-section danger-section"
+                :title="$t('users.sectionDanger')"
+                :subtitle="$t('users.dangerDescription')"
+                stripe="danger"
+                ticket
+              >
+                <UiButton class="delete-btn" variant="danger" size="sm" @click="deleteUser(user.id)">
+                  <Trash2 :size="14" aria-hidden="true" />
+                  <span>{{ $t('common.delete') }}</span>
+                </UiButton>
+              </UiCard>
             </div>
           </div>
-        </div>
+        </article>
       </div>
 
       <EmptyState
         v-if="!loading && !listError && users.length === 0"
         type="users"
+        :eyebrow="$t('users.emptyEyebrow')"
         :title="$t('users.noUsers')"
         :description="$t('users.emptyDescription')"
       />
@@ -233,6 +329,11 @@ import EditUserModal from '@/components/EditUserModal.vue'
 import CreatePluginModal from '@/components/CreatePluginModal.vue'
 import EditPluginModal from '@/components/EditPluginModal.vue'
 import UserAvatar from '@/components/UserAvatar.vue'
+import UiBadge from '@/components/ui/UiBadge.vue'
+import UiButton from '@/components/ui/UiButton.vue'
+import UiCard from '@/components/ui/UiCard.vue'
+import UiPageHeader from '@/components/ui/UiPageHeader.vue'
+import type { UiTone } from '@/components/ui/types'
 import { userApi, pluginApi } from '@/services/api'
 import { withElevationRetry } from '@/services/auth'
 import { isElevationCancelled } from '@/composables/useElevatedAction'
@@ -300,6 +401,12 @@ adminUiHost.signal.addEventListener('abort', () => {
 const pluginInstancesRevision = ref(0)
 const bumpPluginInstancesRevision = () => {
   pluginInstancesRevision.value += 1
+}
+
+
+const stripeTone = (user: User): UiTone => {
+  if (user.disabled) return 'warning'
+  return user.admin ? 'accent' : 'neutral'
 }
 
 const loadUsers = async () => {
@@ -524,454 +631,276 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
-.users {
-  max-width: 1200px;
-  margin: 0 auto;
+
+
+.banner {
+  margin: 0 0 var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line-1);
+  border-left-width: 3px;
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
 }
 
-.page-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 2rem;
-}
-
-.page-title {
-  font-size: 2rem;
-  font-weight: bold;
-  color: var(--color-text-primary);
-  margin: 0;
-}
-
-.create-btn {
-  padding: 0.5rem 1rem;
-  background-color: var(--color-success);
-  color: var(--color-text-inverse);
-  border: none;
-  border-radius: 0.375rem;
-  cursor: pointer;
-  transition: var(--transition-interactive);
-}
-
-.create-btn:hover {
-  background-color: var(--color-success-hover);
+.banner-danger {
+  background-color: var(--tone-danger-bg);
+  border-left-color: var(--tone-danger);
+  color: var(--tone-danger-text);
 }
 
 .loading-container {
-  text-align: center;
-  color: var(--color-text-tertiary);
-  padding: 3rem;
-  font-size: 1rem;
+  display: flex;
+  justify-content: center;
+  padding: var(--space-8);
 }
 
 .users-list {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: var(--space-4);
 }
 
+
 .user-card {
-  background: var(--color-bg-primary);
-  border-radius: 0.75rem;
-  box-shadow: var(--shadow-sm);
-  overflow: hidden;
+  transition: var(--transition-interactive);
+}
+
+.user-card:hover {
+  box-shadow: var(--shadow-md);
 }
 
 .user-header {
-  padding: 1.5rem;
-  display: flex;
-  justify-content: space-between;
   align-items: flex-start;
+  gap: var(--space-4);
 }
 
 .user-info {
   display: flex;
-  align-items: center;
-  gap: 1rem;
+  align-items: flex-start;
+  gap: var(--space-4);
+  min-width: 0;
 }
 
 .user-text {
   display: flex;
   flex-direction: column;
-}
-
-.user-text h3 {
-  font-size: 1.125rem;
-  font-weight: 600;
-  color: var(--color-text-primary);
-  margin: 0 0 0.25rem 0;
+  gap: var(--space-1);
 }
 
 .user-email {
-  color: var(--color-text-tertiary);
-  font-size: 0.875rem;
-  margin: 0 0 0.25rem 0;
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  word-break: break-all;
 }
 
-.user-role {
-  color: var(--color-text-tertiary);
-  font-size: 0.875rem;
-  margin: 0 0 0.25rem 0;
+.user-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
 }
 
 .user-description {
-  color: var(--color-text-secondary);
-  font-size: 0.875rem;
-  margin: 0;
+  margin: var(--space-1) 0 0;
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
   font-style: italic;
+  line-height: var(--leading-normal);
+  color: var(--ink-2);
 }
 
 .user-actions {
-  display: flex;
-  gap: 0.5rem;
   flex-wrap: wrap;
+  justify-content: flex-end;
 }
 
-.toggle-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  padding: 0.375rem 0.75rem;
-  background-color: var(--color-primary);
-  color: var(--color-text-inverse);
-  border: none;
-  border-radius: 0.375rem;
-  cursor: pointer;
-  font-size: 0.875rem;
-  transition: var(--transition-interactive);
-}
-
-.toggle-btn:hover {
-  background-color: var(--color-primary-hover);
-}
-
-.edit-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  padding: 0.375rem 0.75rem;
-  background-color: var(--color-primary);
-  color: var(--color-text-inverse);
-  border: none;
-  border-radius: 0.375rem;
-  cursor: pointer;
-  font-size: 0.875rem;
-  transition: var(--transition-interactive);
-}
-
-.edit-btn:hover {
-  background-color: var(--color-primary-hover);
-}
-
-.delete-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  padding: 0.375rem 0.75rem;
-  background-color: var(--color-error);
-  color: var(--color-text-inverse);
-  border: none;
-  border-radius: 0.375rem;
-  cursor: pointer;
-  font-size: 0.875rem;
-  transition: var(--transition-interactive);
-}
-
-.delete-btn:hover {
-  background-color: var(--color-error-hover);
-}
 
 .user-details {
-  border-top: 1px solid var(--color-border-primary);
-  padding: 1.5rem;
-  background-color: var(--color-bg-tertiary);
+  padding: var(--space-5);
+  border-top: 1px dashed var(--line-2);
+  background-color: var(--paper-sunken);
 }
 
 .details-loading {
-  text-align: center;
-  color: var(--color-text-tertiary);
-  padding: 1rem;
+  display: flex;
+  justify-content: center;
+  padding: var(--space-6);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--ink-3);
 }
 
 .details-content {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: 1.5rem;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: var(--space-4);
+  align-items: start;
 }
 
 .detail-section {
-  background: var(--color-bg-primary);
-  border-radius: 0.5rem;
-  padding: 1rem;
-  box-shadow: var(--shadow-sm);
+  min-width: 0;
 }
 
-.detail-section h4 {
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: var(--color-text-secondary);
-  margin: 0 0 0.75rem 0;
-  padding-bottom: 0.5rem;
-  border-bottom: 1px solid var(--color-border-primary);
+.plugin-permissions-section,
+.plugin-panel-host,
+.danger-section {
+  grid-column: 1 / -1;
+}
+
+
+.meta-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3) var(--space-5);
+  margin: 0;
+}
+
+.meta-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.meta-list dt {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.meta-list dd {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--text-xs);
+  color: var(--ink-1);
+  word-break: break-word;
 }
 
 .detail-list {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: var(--space-2);
 }
 
 .detail-item {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  padding: 0.5rem;
-  background-color: var(--color-bg-hover);
-  border-radius: 0.375rem;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line-1);
+  border-radius: var(--radius-sm);
+  background-color: var(--paper-canvas);
 }
 
 .item-info {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  min-width: 0;
 }
 
 .item-actions {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--space-2);
   margin-left: auto;
 }
 
 .item-name {
+  font-family: var(--font-display);
+  font-size: var(--text-sm);
   font-weight: 500;
-  color: var(--color-text-primary);
-  font-size: 0.875rem;
+  color: var(--ink-1);
 }
 
 .item-desc {
-  color: var(--color-text-tertiary);
-  font-size: 0.75rem;
-}
-
-.item-status {
-  font-size: 0.75rem;
-  padding: 0.125rem 0.5rem;
-  border-radius: 9999px;
-}
-
-.item-status.enabled {
-  background-color: var(--color-success-bg);
-  color: var(--color-success-text);
-}
-
-.item-status.disabled {
-  background-color: var(--color-error-bg);
-  color: var(--color-priority-emergency-text);
-}
-
-
-.item-status.unavailable {
-  background-color: var(--color-warning-bg, rgba(255, 193, 7, 0.15));
-  color: var(--color-warning-text, #b45309);
+  font-family: var(--font-body);
+  font-size: var(--text-xs);
+  color: var(--ink-3);
 }
 
 .empty-detail {
-  color: var(--color-text-muted);
-  font-size: 0.875rem;
+  margin: 0;
+  padding: var(--space-3);
+  border: 1px dashed var(--line-2);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
   text-align: center;
-  padding: 0.5rem;
-}
-
-.plugin-permissions-section {
-  grid-column: 1 / -1;
+  color: var(--ink-3);
 }
 
 .plugin-permissions-list {
   display: flex;
   flex-wrap: wrap;
-  gap: 1rem;
-  margin-bottom: 1rem;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
 }
 
 .plugin-permission-item {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  padding: 0.5rem 0.75rem;
-  background-color: var(--color-bg-hover);
-  border-radius: 0.375rem;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line-1);
+  border-radius: var(--radius-sm);
+  background-color: var(--paper-canvas);
   cursor: pointer;
   transition: var(--transition-interactive);
 }
 
 .plugin-permission-item:hover {
-  background-color: var(--color-bg-active);
+  border-color: var(--line-3);
+  background-color: var(--paper-hover);
 }
 
-.plugin-permission-item input[type="checkbox"] {
-  width: 1rem;
-  height: 1rem;
+.plugin-permission-item input[type='checkbox'] {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--accent);
   cursor: pointer;
 }
 
 .plugin-path {
-  font-size: 0.875rem;
-  color: var(--color-text-secondary);
-}
-
-.save-permissions-btn {
-  padding: 0.5rem 1rem;
-  background-color: var(--color-success);
-  color: var(--color-text-inverse);
-  border: none;
-  border-radius: 0.375rem;
-  cursor: pointer;
-  font-size: 0.875rem;
-  transition: var(--transition-interactive);
-}
-
-.save-permissions-btn:hover:not(:disabled) {
-  background-color: var(--color-success-hover);
-}
-
-.save-permissions-btn:disabled {
-  background-color: var(--color-text-muted);
-  cursor: not-allowed;
+  font-family: var(--font-display);
+  font-size: var(--text-sm);
+  color: var(--ink-2);
 }
 
 
-.detail-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 0.75rem;
-}
-
-.detail-header h4 {
-  margin: 0;
-}
-
-.add-plugin-small-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  padding: 0.25rem 0.75rem;
-  background-color: var(--color-success);
-  color: var(--color-text-inverse);
-  border: none;
-  border-radius: 0.25rem;
-  cursor: pointer;
-  font-size: 0.875rem;
-  transition: var(--transition-interactive);
-}
-
-.add-plugin-small-btn:hover {
-  background-color: var(--color-success-hover);
-}
-
-.edit-plugin-small-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  padding: 0.25rem 0.5rem;
-  background-color: var(--color-primary);
-  color: var(--color-text-inverse);
-  border: none;
-  border-radius: 0.25rem;
-  cursor: pointer;
-  font-size: 0.75rem;
-  transition: var(--transition-interactive);
-}
-
-.edit-plugin-small-btn:hover {
-  background-color: var(--color-primary-hover);
-}
-
-.delete-plugin-small-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  padding: 0.25rem 0.5rem;
-  background-color: var(--color-error);
-  color: var(--color-text-inverse);
-  border: none;
-  border-radius: 0.25rem;
-  cursor: pointer;
-  font-size: 0.75rem;
-  transition: var(--transition-interactive);
-}
-
-.delete-plugin-small-btn:hover:not(:disabled) {
-  background-color: var(--color-error);
-}
-
-.delete-plugin-small-btn:disabled {
-  opacity: 0.7;
-  cursor: not-allowed;
-}
-
-.disable-btn {
-  padding: 0.375rem 0.75rem;
-  color: var(--color-text-inverse);
-  border: none;
-  border-radius: 0.375rem;
-  cursor: pointer;
-  font-size: 0.875rem;
-  transition: var(--transition-interactive);
-}
-.disable-btn.enabled {
-  background-color: var(--color-success);
-}
-.disable-btn.enabled:hover {
-  background-color: var(--color-success-hover);
-}
-.disable-btn.disabled {
-  background-color: var(--color-warning);
-}
-.disable-btn.disabled:hover {
-  background-color: var(--color-warning-hover);
-}
-
-
-.toggle-btn:focus-visible,
-.edit-btn:focus-visible,
-.delete-btn:focus-visible,
-.add-plugin-small-btn:focus-visible,
-.edit-plugin-small-btn:focus-visible,
-.delete-plugin-small-btn:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 2px;
+.plugin-panel-host {
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--line-1);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--radius-md);
+  background-color: var(--paper-surface);
+  box-shadow: var(--shadow-sm);
 }
 
 @media (max-width: 768px) {
-  .page-header {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 1rem;
-  }
-
   .user-header {
     flex-direction: column;
-    gap: 1rem;
   }
 
   .user-actions {
     justify-content: flex-start;
-    flex-wrap: wrap;
   }
 
   .details-content {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
-}
 
-.error-message {
-  background-color: var(--color-error-bg);
-  color: var(--color-error);
-  padding: 1rem;
-  border-radius: 0.375rem;
-  margin-bottom: 1rem;
-  border: 1px solid var(--color-error);
+  .meta-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 </style>

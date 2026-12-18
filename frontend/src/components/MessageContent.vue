@@ -213,9 +213,14 @@ const onContentClick = (e: MouseEvent) => {
 </script>
 
 <style scoped>
+
 .message-content-plain {
   white-space: pre-wrap;
   word-break: break-word;
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  line-height: var(--leading-relaxed);
+  color: var(--ink-2);
 }
 
 

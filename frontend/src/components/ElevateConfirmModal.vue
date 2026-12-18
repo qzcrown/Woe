@@ -10,12 +10,12 @@
     >
       <template #title>
         <div class="elevate-modal-header">
-          <div class="icon-wrapper">
-            <svg v-if="mode === 'password'" class="icon lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <div class="icon-disc" :class="mode === 'password' ? 'is-info' : 'is-warning'">
+            <svg v-if="mode === 'password'" class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
               <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
             </svg>
-            <svg v-else class="icon warning" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <svg v-else class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
               <line x1="12" y1="9" x2="12" y2="13"></line>
               <circle cx="12" cy="17" r="1" fill="currentColor" stroke="none"></circle>
@@ -30,20 +30,17 @@
         <p v-else class="elevate-modal-message">{{ t(messageKey) }}</p>
 
         <template v-if="mode === 'password'">
-          <label class="elevate-modal-label" for="elevate-password-input">
-            {{ t('elevate.passwordLabel') }}
-          </label>
-          <input
-            id="elevate-password-input"
-            ref="passwordInput"
-            v-model="password"
-            type="password"
-            class="elevate-modal-input"
-            :class="{ 'has-error': !!error }"
-            autocomplete="current-password"
-            :disabled="loading"
-            @keyup.enter="handleSubmit"
-          />
+          <UiField :label="t('elevate.passwordLabel')">
+            <UiInput
+              ref="passwordInput"
+              v-model="password"
+              type="password"
+              autocomplete="current-password"
+              :disabled="loading"
+              :invalid="!!error"
+              @keyup.enter="handleSubmit"
+            />
+          </UiField>
           <p v-if="error" class="elevate-modal-error" role="alert">
             {{ error === 'wrongPassword' ? t('elevate.wrongPassword') : t('elevate.requestFailed') }}
           </p>
@@ -65,9 +62,10 @@
             type="button"
             class="btn btn-primary"
             :disabled="loading || password.length === 0"
+            :aria-busy="loading ? 'true' : undefined"
             @click="handleSubmit"
           >
-            <LoadingSpinner v-if="loading" size="small" variant="dots" />
+            <LoadingSpinner v-if="loading" class="btn-spinner" size="small" variant="dots" />
             <span v-else>{{ t('elevate.confirm') }}</span>
           </button>
         </div>
@@ -77,10 +75,12 @@
 </template>
 
 <script setup lang="ts">
-import { nextTick, ref, watch } from 'vue'
+import { nextTick, ref, watch, type ComponentPublicInstance } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BaseModal from './BaseModal.vue'
 import LoadingSpinner from './LoadingSpinner.vue'
+import UiField from './ui/UiField.vue'
+import UiInput from './ui/UiInput.vue'
 import type { ElevationMessageKey, ElevationModalError } from '@/composables/useElevatedAction'
 
 interface Props {
@@ -115,7 +115,11 @@ const emit = defineEmits<Emits>()
 const { t } = useI18n()
 
 const password = ref('')
-const passwordInput = ref<HTMLInputElement | null>(null)
+const passwordInput = ref<ComponentPublicInstance | null>(null)
+
+
+const getPasswordElement = (): HTMLInputElement | null =>
+  (passwordInput.value?.$el as HTMLInputElement | null) ?? null
 
 
 
@@ -125,7 +129,7 @@ watch(
   ([passwordSessionActive]) => {
     if (passwordSessionActive) {
       password.value = ''
-      nextTick(() => passwordInput.value?.focus())
+      nextTick(() => getPasswordElement()?.focus())
     }
   }
 )
@@ -146,8 +150,9 @@ watch(
   ([error, loading]) => {
     if (error && !loading && props.visible && props.mode === 'password') {
       nextTick(() => {
-        passwordInput.value?.focus()
-        passwordInput.value?.select()
+        const element = getPasswordElement()
+        element?.focus()
+        element?.select()
       })
     }
   }
@@ -174,7 +179,7 @@ const handleOverlayClick = () => {
 <style scoped>
 
 .elevate-modal-shell {
-  --modal-backdrop-padding: 1rem;
+  --modal-backdrop-padding: var(--space-4);
   --modal-header-padding: 0;
   --modal-header-border: none;
   --modal-body-padding: 0;
@@ -188,134 +193,85 @@ const handleOverlayClick = () => {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 1.5rem 1.5rem 1rem;
+  gap: var(--space-3);
+  padding: var(--space-6) var(--space-6) var(--space-3);
 }
 
-.icon-wrapper {
-  margin-bottom: 0.75rem;
+.icon-disc {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border: 1px solid var(--line-1);
+  border-radius: var(--radius-pill);
+  background-color: var(--tone-info-bg);
+  color: var(--tone-info);
+}
+
+.icon-disc.is-warning {
+  background-color: var(--tone-warning-bg);
+  color: var(--tone-warning);
 }
 
 .icon {
-  width: 48px;
-  height: 48px;
-}
-
-.icon.lock {
-  color: var(--color-info);
-}
-
-.icon.warning {
-  color: var(--color-warning);
+  width: 24px;
+  height: 24px;
 }
 
 .elevate-modal-title {
-  font-size: 1.25rem;
-  font-weight: 600;
-  color: var(--color-text-primary);
   margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: 600;
+  line-height: var(--leading-snug);
+  letter-spacing: var(--tracking-tight);
+  color: var(--ink-1);
   text-align: center;
 }
 
 .elevate-modal-body {
-  padding: 0 1.5rem 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: 0 var(--space-6) var(--space-6);
 }
 
 .elevate-modal-message {
-  font-size: 0.9375rem;
-  color: var(--color-text-secondary);
-  line-height: 1.5;
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  line-height: var(--leading-relaxed);
+  color: var(--ink-2);
   text-align: center;
-  margin: 0 0 1rem;
 }
 
-.elevate-modal-label {
-  display: block;
-  font-size: 0.875rem;
-  font-weight: 500;
-  color: var(--color-text-primary);
-  margin-bottom: 0.375rem;
-}
-
-.elevate-modal-input {
-  width: 100%;
-  padding: 0.625rem 0.75rem;
-  border: 1px solid var(--color-border-secondary);
-  border-radius: 0.375rem;
-  font-size: 0.9375rem;
-  color: var(--color-text-primary);
-  background-color: var(--color-bg-primary);
-  transition: border-color 0.2s;
-  box-sizing: border-box;
-}
-
-.elevate-modal-input:focus {
-  outline: none;
-  border-color: var(--color-border-focus);
-}
-
-.elevate-modal-input.has-error {
-  border-color: var(--color-error);
-}
-
-.elevate-modal-input:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
 
 .elevate-modal-error {
-  margin: 0.5rem 0 0;
-  font-size: 0.8125rem;
-  color: var(--color-error);
+  margin: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--line-1);
+  border-left: 3px solid var(--tone-danger);
+  border-radius: var(--radius-sm);
+  background-color: var(--tone-danger-bg);
+  color: var(--tone-danger-text);
+  font-size: var(--text-xs);
+  font-weight: 500;
   text-align: center;
 }
 
 .elevate-modal-footer {
   flex: 1;
   display: flex;
-  gap: 0.75rem;
-  padding: 1rem 1.5rem;
-  border-top: 1px solid var(--color-border-primary);
-  background-color: var(--color-bg-tertiary);
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-6);
+  border-top: 1px solid var(--line-1);
+  background-color: var(--paper-sunken);
 }
 
-.btn {
+.elevate-modal-footer .btn {
   flex: 1;
-  padding: 0.625rem 1rem;
-  border: none;
-  border-radius: 0.375rem;
-  font-size: 0.875rem;
-  font-weight: 500;
-  cursor: pointer;
-  transition: var(--transition-interactive);
-  display: flex;
-  align-items: center;
-  justify-content: center;
   min-height: 40px;
-}
-
-.btn:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-.btn-secondary {
-  background-color: var(--color-bg-primary);
-  color: var(--color-text-secondary);
-  border: 1px solid var(--color-border-secondary);
-}
-
-.btn-secondary:hover:not(:disabled) {
-  background-color: var(--color-bg-hover);
-  border-color: var(--color-border-primary);
-}
-
-.btn-primary {
-  color: var(--color-text-inverse);
-  background-color: var(--color-primary);
-}
-
-.btn-primary:hover:not(:disabled) {
-  background-color: var(--color-primary-hover);
 }
 
 
@@ -340,12 +296,21 @@ const handleOverlayClick = () => {
   opacity: 0;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .elevate-modal-enter-active,
+  .elevate-modal-leave-active,
+  .elevate-modal-enter-active :deep(.modal-container),
+  .elevate-modal-leave-active :deep(.modal-container) {
+    transition: none;
+  }
+}
+
 @media (max-width: 640px) {
   .elevate-modal-footer {
     flex-direction: column;
   }
 
-  .btn {
+  .elevate-modal-footer .btn {
     width: 100%;
   }
 }

@@ -1,21 +1,33 @@
 <template>
   <BaseModal class="regenerated-token-modal" @close="close">
-    <template #title><h3>{{ t('applications.regenerated') }}</h3></template>
+    <template #title>
+      <div class="slip-heading">
+        <p class="ds-eyebrow">{{ t('createApplication.tokenLabel') }}</p>
+        <h2 class="modal-title">{{ t('applications.regenerated') }}</h2>
+      </div>
+    </template>
+
     <div class="token-reveal">
-      <p>{{ t('createApplication.tokenLabel') }}</p>
       <div class="token-value">
-        <code>{{ token }}</code>
-        <button type="button" class="btn copy"
+        <code class="token">{{ token }}</code>
+        <UiIconButton
+          class="copy"
+          variant="secondary"
+          size="sm"
+          :label="copied ? t('createApplication.tokenCopied') : t('createApplication.copyToken')"
           :title="copied ? t('createApplication.tokenCopied') : t('createApplication.copyToken')"
-          :aria-label="copied ? t('createApplication.tokenCopied') : t('createApplication.copyToken')"
-          @click="copyToken">
+          @click="copyToken"
+        >
           <Check v-if="copied" :size="14" aria-hidden="true" />
           <Copy v-else :size="14" aria-hidden="true" />
-        </button>
+        </UiIconButton>
       </div>
       <p class="token-hint">{{ t('createApplication.tokenHint') }}</p>
     </div>
-    <template #footer><button type="button" class="btn done" @click="close">{{ t('createApplication.done') }}</button></template>
+
+    <template #footer>
+      <UiButton class="done" variant="accent" @click="close">{{ t('createApplication.done') }}</UiButton>
+    </template>
   </BaseModal>
 </template>
 
@@ -24,6 +36,8 @@ import { onBeforeUnmount } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Check, Copy } from '@lucide/vue'
 import BaseModal from './BaseModal.vue'
+import UiButton from '@/components/ui/UiButton.vue'
+import UiIconButton from '@/components/ui/UiIconButton.vue'
 import { authService } from '@/services/auth'
 import { useCopyFeedback } from '@/composables/useCopyFeedback'
 
@@ -56,13 +70,56 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-h3 { margin: 0; font-size: 1.125rem; color: var(--color-text-primary); }
-p { margin: 0; color: var(--color-text-secondary); font-size: 0.875rem; }
-.token-reveal { display: flex; flex-direction: column; gap: 0.75rem; }
-.token-value { display: flex; align-items: center; gap: 0.5rem; }
-code { flex: 1; min-width: 0; overflow-wrap: anywhere; padding: 0.5rem; border-radius: 0.375rem; background: var(--color-bg-hover); color: var(--color-text-primary); }
-.token-hint { color: var(--color-warning); }
-.btn { display: inline-flex; align-items: center; justify-content: center; padding: 0.5rem 1rem; border: none; border-radius: 0.375rem; cursor: pointer; background: var(--color-primary); color: var(--color-text-inverse); }
-.copy { padding: 0.5rem; }
-.btn:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.slip-heading {
+  min-width: 0;
+}
+
+.modal-title {
+  margin: 0;
+  font-size: var(--text-xl);
+  font-weight: 600;
+  line-height: var(--leading-snug);
+  letter-spacing: var(--tracking-tight);
+  color: var(--ink-1);
+}
+
+.token-reveal {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+
+.token-value {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--line-1);
+  border-radius: var(--radius-sm);
+  background-color: var(--paper-sunken);
+}
+
+.token {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  line-height: var(--leading-normal);
+  color: var(--ink-1);
+}
+
+.token-hint {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line-1);
+  border-left: 3px solid var(--tone-warning);
+  border-radius: var(--radius-sm);
+  background-color: var(--tone-warning-bg);
+  font-family: var(--font-body);
+  font-size: var(--text-xs);
+  line-height: var(--leading-normal);
+  color: var(--tone-warning-text);
+}
 </style>

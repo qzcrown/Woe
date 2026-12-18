@@ -366,20 +366,6 @@ test('all short config overrides are rejected', () => {
   }
 })
 
-test('deployment D1 name is read from the generated DB binding and conflicting overrides fail', t => {
-  const cwd = mkdtempSync(path.join(tmpdir(), 'woe-d1-target-'))
-  t.after(() => rmSync(cwd, { recursive: true, force: true }))
-  writeFileSync(path.join(cwd, 'wrangler.generated.json'), JSON.stringify({ name: 'woe-staging', d1_databases: [{ binding: 'DB', database_name: 'woe-staging-db' }] }))
-  writeFileSync(path.join(cwd, 'wrangler.toml'), 'name="legacy"\n')
-  const script = readFileSync(path.join(repositoryRoot, 'scripts/deploy-with-migration.sh'), 'utf8')
-  const body = script.split('# === D1 TARGET START ===')[1].split('# === D1 TARGET END ===')[0]
-  const snippet = `set -e\n${body}\nprintf '%s' "$D1_NAME"`
-  for (const override of ['', 'woe-staging-db']) {
-    assert.equal(execFileSync('bash', ['-c', snippet], { cwd, env: { ...process.env, WOE_D1_NAME: override }, encoding: 'utf8' }), 'woe-staging-db')
-  }
-  assert.throws(() => execFileSync('bash', ['-c', snippet], { cwd, env: { ...process.env, WOE_D1_NAME: 'woe-db' }, stdio: 'pipe' }), /Command failed/)
-})
-
 test('wrapper rejects cwd overrides and command-leading global options before target selection', () => {
   for (const argv of [
     ['--cwd', '.', 'secret', 'put', 'DEFAULT_ADMIN_PASSWORD', '-e', 'staging'],

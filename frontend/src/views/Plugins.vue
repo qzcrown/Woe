@@ -1,19 +1,28 @@
 <template>
   <Layout>
     <div class="plugins">
-      <div class="page-header">
-        <h1 class="page-title">{{ $t('common.plugins') }}</h1>
-        <div class="page-actions">
-          <button type="button" @click="refreshPlugins" :disabled="loading" class="refresh-btn">
+      <UiPageHeader
+        :eyebrow="$t('plugins.eyebrow')"
+        :title="$t('common.plugins')"
+        :subtitle="$t('plugins.subtitle')"
+      >
+        <template #meta>
+          <span>{{ plugins.length }}</span>
+        </template>
+        <template #actions>
+          <UiButton class="refresh-btn" variant="secondary" :disabled="loading" @click="refreshPlugins">
             <RefreshCw :size="14" aria-hidden="true" :class="{ spinning: loading }" />
             <span>{{ loading ? $t('common.loading') : $t('common.refresh') }}</span>
-          </button>
-        </div>
-      </div>
+          </UiButton>
 
-      <div v-if="error" class="error-message">
-        {{ error }}
-      </div>
+          <UiButton v-if="isAdmin" class="create-btn" variant="accent" @click="showCreateModal = true">
+            <Plus :size="14" aria-hidden="true" />
+            <span>{{ $t('plugins.addPlugin') }}</span>
+          </UiButton>
+        </template>
+      </UiPageHeader>
+
+      <p v-if="error" class="banner banner-danger" role="alert">{{ error }}</p>
 
       <div v-if="loading" class="loading-container">
         <LoadingSpinner :text="$t('plugins.loadingPlugins')" />
@@ -24,79 +33,99 @@
 
         <EmptyState
           type="default"
+          :eyebrow="$t('plugins.emptyEyebrow')"
           :title="$t('plugins.noPlugins')"
           :description="isAdmin ? $t('plugins.emptyHintAdmin') : $t('plugins.emptyHintUser')"
         >
 
           <template v-if="isAdmin" #actions>
-            <router-link to="/users" class="empty-action-btn">
-              {{ $t('plugins.addInUsers') }}
-            </router-link>
+            <button type="button" class="btn btn-accent empty-action-btn" @click="showCreateModal = true">
+              {{ $t('plugins.addPlugin') }}
+            </button>
           </template>
         </EmptyState>
       </div>
 
       <div v-else class="plugins-grid">
-        <div v-for="plugin in plugins" :key="plugin.id" class="plugin-card">
-          <div class="plugin-header">
+
+        <article
+          v-for="plugin in plugins"
+          :key="plugin.id"
+          class="card card-ticket plugin-card"
+          :class="`card-stripe-${stripeTone(plugin)}`"
+        >
+          <header class="card-header plugin-card-head">
             <PluginIcon :name="plugin.name" :icon="plugin.icon" size="small" />
-            <div class="plugin-title-container">
-              <h3 class="plugin-name">{{ plugin.name }}</h3>
-              <div class="plugin-status" :class="{ 'status-enabled': plugin.enabled }">
-                <span class="status-indicator"></span>
+            <div class="card-header-text">
+              <h3 class="card-title">{{ plugin.name }}</h3>
+              <p class="card-subtitle plugin-description">{{ plugin.author || $t('plugins.noAuthor') }}</p>
+            </div>
+            <div class="card-actions">
+              <UiBadge :tone="plugin.enabled ? 'success' : 'neutral'" dot>
                 {{ plugin.enabled ? $t('common.enabled') : $t('common.disabled') }}
-              </div>
+              </UiBadge>
+              <UiBadge v-if="plugin.availability === 'unavailable'" tone="danger">
+                {{ $t('plugins.unavailable') }}
+              </UiBadge>
             </div>
+          </header>
+
+          <div class="card-body plugin-card-meta">
+            <dl class="meta-list">
+              <div class="meta-item">
+                <dt>{{ $t('plugins.metaId') }}</dt>
+                <dd>{{ plugin.id }}</dd>
+              </div>
+              <div class="meta-item">
+                <dt>{{ $t('plugins.metaModule') }}</dt>
+                <dd>{{ plugin.modulePath }}</dd>
+              </div>
+              <div class="meta-item">
+                <dt>{{ $t('plugins.metaCapabilities') }}</dt>
+                <dd>{{ plugin.capabilities?.length || 0 }}</dd>
+              </div>
+              <div class="meta-item">
+                <dt>{{ $t('plugins.metaLicense') }}</dt>
+                <dd>{{ plugin.license || $t('common.unknown') }}</dd>
+              </div>
+            </dl>
+
+            <div v-if="plugin.capabilities && plugin.capabilities.length" class="capabilities-list">
+              <span v-for="capability in plugin.capabilities" :key="capability" class="badge badge-neutral badge-mono">
+                {{ capability }}
+              </span>
+            </div>
+
+            <a v-if="plugin.website" :href="plugin.website" target="_blank" rel="noreferrer" class="plugin-website">
+              <span>{{ plugin.website }}</span>
+              <ExternalLink :size="12" aria-hidden="true" />
+            </a>
           </div>
 
-          <div class="plugin-info">
-            <div class="plugin-meta">
-              <div v-if="plugin.author" class="meta-item">
-                <span class="meta-label">{{ $t('plugins.author') }}:</span>
-                <span class="meta-value">{{ plugin.author }}</span>
-              </div>
-
-              <div v-if="plugin.license" class="meta-item">
-                <span class="meta-label">{{ $t('plugins.license') }}:</span>
-                <span class="meta-value">{{ plugin.license }}</span>
-              </div>
-
-              <div v-if="plugin.website" class="meta-item">
-                <span class="meta-label">{{ $t('plugins.website') }}:</span>
-                <a :href="plugin.website" target="_blank" class="meta-link">
-                  {{ plugin.website }}
-                  <ExternalLink :size="12" aria-hidden="true" />
-                </a>
-              </div>
-            </div>
-
-            <div v-if="plugin.capabilities && plugin.capabilities.length" class="plugin-capabilities">
-              <h4 class="capabilities-title">{{ $t('plugins.capabilities') }}:</h4>
-              <div class="capabilities-list">
-                <span v-for="capability in plugin.capabilities" :key="capability" class="capability-tag">
-                  {{ capability }}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          <div class="plugin-actions">
-            <router-link :to="`/plugins/${plugin.id}`" class="details-btn">
+          <footer class="card-footer plugin-actions">
+            <router-link :to="`/plugins/${plugin.id}`" class="btn btn-secondary btn-sm details-btn">
               {{ $t('plugins.viewDetails') }}
             </router-link>
-
-            <button
-              @click="togglePlugin(plugin)"
-              :class="['toggle-btn', plugin.enabled ? 'disable-btn' : 'enable-btn']"
+            <UiButton
+              class="toggle-btn"
+              :variant="plugin.enabled ? 'secondary' : 'accent'"
+              size="sm"
+              :loading="togglingPlugin === plugin.id"
               :disabled="togglingPlugin === plugin.id"
+              @click="togglePlugin(plugin)"
             >
-              <LoadingSpinner v-if="togglingPlugin === plugin.id" size="small" variant="dots" />
-              <span v-else>{{ plugin.enabled ? $t('plugins.disable') : $t('plugins.enable') }}</span>
-            </button>
-          </div>
-        </div>
+              {{ plugin.enabled ? $t('plugins.disable') : $t('plugins.enable') }}
+            </UiButton>
+          </footer>
+        </article>
       </div>
 
+      <CreatePluginModal
+        :show="showCreateModal"
+        :target-user-id="authStore.user?.id"
+        @close="showCreateModal = false"
+        @created="handleCreated"
+      />
     </div>
   </Layout>
 </template>
@@ -104,11 +133,16 @@
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { ExternalLink, Plus, RefreshCw } from '@lucide/vue'
 import Layout from '@/components/Layout.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import LoadingSpinner from '@/components/LoadingSpinner.vue'
 import PluginIcon from '@/components/PluginIcon.vue'
-import { RefreshCw, ExternalLink } from '@lucide/vue'
+import CreatePluginModal from '@/components/CreatePluginModal.vue'
+import UiBadge from '@/components/ui/UiBadge.vue'
+import UiButton from '@/components/ui/UiButton.vue'
+import UiPageHeader from '@/components/ui/UiPageHeader.vue'
+import type { UiTone } from '@/components/ui/types'
 import { pluginApi } from '@/services/api'
 import { createPluginUiHost } from '@/plugins/host'
 import { useAuthStore } from '@/stores/auth'
@@ -122,9 +156,10 @@ const plugins = ref<Plugin[]>([])
 const loading = ref(false)
 const error = ref<string | null>(null)
 const togglingPlugin = ref<number | null>(null)
+const showCreateModal = ref(false)
 
 const host = createPluginUiHost({ ownerId: authStore.user?.id ?? 0 })
-host.signal.addEventListener('abort', () => { plugins.value = []; error.value = null; loading.value = false; togglingPlugin.value = null }, { once: true })
+host.signal.addEventListener('abort', () => { plugins.value = []; error.value = null; loading.value = false; togglingPlugin.value = null; showCreateModal.value = false }, { once: true })
 onUnmounted(() => host.dispose())
 const loadPlugins = async () => {
   if (!host.isCurrent()) return
@@ -145,6 +180,17 @@ const loadPlugins = async () => {
 }
 
 const refreshPlugins = () => {
+  loadPlugins()
+}
+
+
+const stripeTone = (plugin: Plugin): UiTone => {
+  if (plugin.availability === 'unavailable') return 'danger'
+  return plugin.enabled ? 'success' : 'neutral'
+}
+
+const handleCreated = () => {
+  showCreateModal.value = false
   loadPlugins()
 }
 
@@ -176,50 +222,140 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.plugins {
-  max-width: 1200px;
-  margin: 0 auto;
+
+
+.banner {
+  margin: 0 0 var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line-1);
+  border-left-width: 3px;
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
 }
 
-.page-header {
+.banner-danger {
+  background-color: var(--tone-danger-bg);
+  border-left-color: var(--tone-danger);
+  color: var(--tone-danger-text);
+}
+
+.loading-container {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 2rem;
+  justify-content: center;
+  padding: var(--space-8);
 }
 
-.page-title {
-  font-size: 2rem;
-  font-weight: bold;
-  color: var(--color-text-primary);
-  margin: 0;
+.empty-plugins {
+  padding: var(--space-2) 0;
 }
 
-.page-actions {
+.plugins-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  gap: var(--space-4);
+  align-items: stretch;
+}
+
+
+.plugin-card {
   display: flex;
-  gap: 1rem;
-}
-
-.refresh-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  padding: 0.5rem 1rem;
-  background-color: var(--color-primary);
-  color: var(--color-text-inverse);
-  border: none;
-  border-radius: 0.375rem;
-  cursor: pointer;
+  flex-direction: column;
   transition: var(--transition-interactive);
 }
 
-.refresh-btn:hover:not(:disabled) {
-  background-color: var(--color-primary-hover);
+.plugin-card:hover {
+  box-shadow: var(--shadow-md);
 }
 
-.refresh-btn:disabled {
-  background-color: var(--color-text-muted);
-  cursor: not-allowed;
+.plugin-card-head {
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.plugin-description {
+  margin: 0;
+  line-height: var(--leading-normal);
+}
+
+.plugin-card-meta {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+
+.meta-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3) var(--space-5);
+  margin: 0;
+}
+
+.meta-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.meta-list dt {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.meta-list dd {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--text-xs);
+  color: var(--ink-1);
+  word-break: break-word;
+}
+
+.capabilities-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding-top: var(--space-3);
+  border-top: 1px dashed var(--line-2);
+}
+
+.plugin-website {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--accent-strong);
+  text-decoration: none;
+  word-break: break-all;
+}
+
+.plugin-website:hover {
+  color: var(--color-primary-hover);
+}
+
+
+.plugin-actions {
+  justify-content: stretch;
+  gap: var(--space-2);
+}
+
+.plugin-actions :deep(.btn) {
+  flex: 1;
+  min-width: 0;
+  padding: 0 var(--space-2);
+}
+
+.plugin-actions :deep(.btn span) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .refresh-btn .spinning {
@@ -242,269 +378,13 @@ onMounted(() => {
   }
 }
 
-
-.refresh-btn:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 2px;
-}
-
-.error-message {
-  background-color: var(--color-error-bg);
-  color: var(--color-error-hover);
-  padding: 1rem;
-  border-radius: 0.375rem;
-  margin-bottom: 1rem;
-  border: 1px solid var(--color-priority-emergency-bg);
-}
-
-.loading-container {
-  display: flex;
-  justify-content: center;
-  padding: 3rem;
-}
-
-.empty-plugins {
-  padding: 2rem;
-}
-
-.empty-action-btn {
-  display: inline-block;
-  padding: 0.5rem 1rem;
-  background-color: var(--color-primary);
-  color: var(--color-text-inverse) !important;
-  text-decoration: none;
-  border-radius: 0.375rem;
-  font-weight: 500;
-  transition: var(--transition-interactive);
-}
-
-.empty-action-btn:hover {
-  background-color: var(--color-primary-hover);
-  color: var(--color-text-inverse) !important;
-}
-
-.plugins-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
-  gap: 1.5rem;
-}
-
-.plugin-card {
-  background: var(--color-bg-primary);
-  border-radius: 0.75rem;
-  box-shadow: var(--shadow-sm);
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-}
-
-.plugin-header {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  padding: 1.5rem 1.5rem 0;
-}
-
-.plugin-title-container {
-  flex: 1;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.plugin-name {
-  font-size: 1.125rem;
-  font-weight: 600;
-  color: var(--color-text-primary);
-  margin: 0;
-}
-
-.plugin-status {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: 0.875rem;
-  font-weight: 500;
-  color: var(--color-text-tertiary);
-}
-
-.status-enabled {
-  color: var(--color-success-hover);
-}
-
-.status-indicator {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background-color: var(--color-border-secondary);
-}
-
-.status-enabled .status-indicator {
-  background-color: var(--color-success);
-}
-
-.plugin-info {
-  padding: 0 1.5rem;
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-}
-
-.plugin-meta {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
-
-.meta-item {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.meta-label {
-  font-size: 0.875rem;
-  color: var(--color-text-tertiary);
-  font-weight: 500;
-  min-width: 60px;
-}
-
-.meta-value {
-  font-size: 0.875rem;
-  color: var(--color-text-primary);
-}
-
-.meta-link {
-  display: flex;
-  align-items: center;
-  gap: 0.25rem;
-  color: var(--color-primary);
-  text-decoration: none;
-  font-size: 0.875rem;
-}
-
-.meta-link:hover {
-  color: var(--color-primary-hover);
-}
-
-.plugin-capabilities {
-  margin-top: 0.5rem;
-}
-
-.capabilities-title {
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: var(--color-text-secondary);
-  margin: 0 0 0.5rem 0;
-}
-
-.capabilities-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-
-.capability-tag {
-  background-color: var(--color-bg-hover);
-  color: var(--color-text-secondary);
-  font-size: 0.75rem;
-  padding: 0.25rem 0.5rem;
-  border-radius: 0.25rem;
-  font-weight: 500;
-}
-
-.plugin-actions {
-  display: flex;
-  padding: 1rem 1.5rem;
-  gap: 0.75rem;
-  border-top: 1px solid var(--color-border-primary);
-}
-
-.details-btn {
-  flex: 1;
-  padding: 0.5rem 1rem;
-  background-color: var(--color-bg-hover);
-  color: var(--color-text-secondary);
-  text-decoration: none;
-  border-radius: 0.375rem;
-  font-size: 0.875rem;
-  font-weight: 500;
-  text-align: center;
-  transition: var(--transition-interactive);
-}
-
-.details-btn:hover {
-  background-color: var(--color-bg-active);
-}
-
-.toggle-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  padding: 0.5rem 1rem;
-  border: none;
-  border-radius: 0.375rem;
-  cursor: pointer;
-  font-size: 0.875rem;
-  font-weight: 500;
-  transition: var(--transition-interactive);
-  min-width: 100px;
-}
-
-.enable-btn {
-  background-color: var(--color-success);
-  color: var(--color-text-inverse);
-}
-
-.enable-btn:hover:not(:disabled) {
-  background-color: var(--color-success-hover);
-}
-
-.disable-btn {
-  background-color: var(--color-error);
-  color: var(--color-text-inverse);
-}
-
-.disable-btn:hover:not(:disabled) {
-  background-color: var(--color-error-hover);
-}
-
-.toggle-btn:disabled {
-  opacity: 0.7;
-  cursor: not-allowed;
-}
-
-
 @media (max-width: 768px) {
-  .page-header {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 1rem;
-  }
-
   .plugins-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  .plugin-header {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0.75rem;
-  }
-
-  .plugin-title-container {
-    width: 100%;
-    justify-content: space-between;
-  }
-
-  .plugin-actions {
-    flex-direction: column;
-  }
-
-  .details-btn, .toggle-btn {
-    width: 100%;
+  .meta-list {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 </style>

@@ -15,6 +15,7 @@ const mocks = vi.hoisted(() => ({
   getUserPlugins: vi.fn(),
   getPluginPermissions: vi.fn(),
   getAvailablePlugins: vi.fn(),
+  deletePlugin: vi.fn(),
 }))
 
 vi.mock('@/services/api', () => ({
@@ -27,6 +28,7 @@ vi.mock('@/services/api', () => ({
     getDisplay: mocks.getDisplay,
     getLogs: mocks.getLogs,
     getAvailablePlugins: mocks.getAvailablePlugins,
+    deletePlugin: mocks.deletePlugin,
   },
   userApi: {
     getUsers: mocks.getUsers,
@@ -106,7 +108,14 @@ describe('PluginDetail：未知模块 availability 锁定', () => {
     mocks.getConfig.mockRejectedValue(
       Object.assign(new Error('conflict'), { statusCode: 409, errorCode: 'plugin-unavailable' })
     )
-    const wrapper = mount(PluginDetail, { global: { plugins: [pinia, router, i18n], stubs: stubs() } })
+
+    const Host = defineComponent({
+      setup() {
+        useConfirmDialogProvider()
+        return () => h(PluginDetail)
+      },
+    })
+    const wrapper = mount(Host, { global: { plugins: [pinia, router, i18n], stubs: stubs() } })
     await flushPromises()
     return wrapper
   }

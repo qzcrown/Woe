@@ -17,11 +17,12 @@
         </div>
 
 
-        <div class="form-field">
-          <label for="nickname">{{ t('editProfile.nickname') }} *</label>
+        <div class="field">
+          <label class="label" for="nickname">{{ t('editProfile.nickname') }} *</label>
           <input
             id="nickname"
             v-model="localUser.nickname"
+            class="input"
             type="text"
             required
             :placeholder="t('editProfile.nicknamePlaceholder')"
@@ -29,25 +30,27 @@
         </div>
 
 
-        <div class="form-field">
-          <label for="email">{{ t('editProfile.email') }} *</label>
+        <div class="field">
+          <label class="label" for="email">{{ t('editProfile.email') }} *</label>
           <input
             id="email"
             v-model="localUser.email"
+            class="input"
             type="email"
             required
             :placeholder="t('editProfile.emailPlaceholder')"
-            :class="{ 'error': emailError }"
+            :class="{ 'is-invalid': emailError }"
           />
           <div v-if="emailError" class="error-text">{{ emailError }}</div>
         </div>
 
 
-        <div class="form-field">
-          <label for="description">{{ t('editProfile.description') }}</label>
+        <div class="field">
+          <label class="label" for="description">{{ t('editProfile.description') }}</label>
           <textarea
             id="description"
             v-model="localUser.description"
+            class="textarea"
             rows="3"
             :placeholder="t('editProfile.descriptionPlaceholder')"
           ></textarea>
@@ -56,11 +59,9 @@
     </form>
 
     <template #footer>
-      <button type="button" @click="showChangePassword" class="btn-link">
-        {{ t('editProfile.changePassword') }}
-      </button>
-      <button type="button" @click="onClose" class="btn-secondary">{{ t('editProfile.cancel') }}</button>
-      <button type="submit" form="edit-profile-form" class="btn-primary" :disabled="!isFormValid">
+      <button type="button" @click="showChangePassword" class="btn btn-ghost">{{ t('editProfile.changePassword') }}</button>
+      <button type="button" @click="onClose" class="btn btn-secondary">{{ t('editProfile.cancel') }}</button>
+      <button type="submit" form="edit-profile-form" class="btn btn-primary" :disabled="!isFormValid">
         {{ t('editProfile.save') }}
       </button>
     </template>
@@ -240,116 +241,34 @@ const onClose = () => {
 </script>
 
 <style scoped>
-.title { margin: 0; font-size: 1.25rem; font-weight: 600; color: var(--color-text-primary); }
+.title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: 600;
+  color: var(--ink-1);
+}
 
 .profile-form {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: var(--space-5);
 }
+
 
 .avatar-section {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 16px;
-  padding: 20px;
-  background: var(--color-bg-tertiary);
-  border-radius: 8px;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  border: 1px dashed var(--line-2);
+  border-radius: var(--radius-md);
+  background-color: var(--paper-sunken);
 }
 
-.form-field {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
 
-.form-field label {
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--color-text-secondary);
-}
-
-.form-field input,
-.form-field textarea {
-  padding: 10px 12px;
-  border: 1px solid var(--color-border-secondary);
-  border-radius: 6px;
-  font-size: 14px;
-  background-color: var(--color-bg-primary);
-  color: var(--color-text-primary);
-  transition: border-color 0.2s;
-}
-
-.form-field input:focus,
-.form-field textarea:focus {
-  outline: none;
-  border-color: var(--color-border-focus);
-}
-
-.form-field input.error {
-  border-color: var(--color-error);
-}
-
-.form-field textarea {
-  resize: vertical;
-  min-height: 80px;
-}
-
-.error-text {
-  color: var(--color-error);
-  font-size: 12px;
-}
-
-.btn-secondary {
-  padding: 10px 20px;
-  background: var(--color-bg-primary);
-  color: var(--color-text-secondary);
-  border: 1px solid var(--color-border-secondary);
-  border-radius: 6px;
-  cursor: pointer;
-  font-size: 14px;
-  transition: var(--transition-interactive);
-}
-
-.btn-secondary:hover {
-  background: var(--color-bg-tertiary);
-}
-
-.btn-primary {
-  padding: 10px 20px;
-  background: var(--color-primary);
-  color: var(--color-text-inverse);
-  border: none;
-  border-radius: 6px;
-  cursor: pointer;
-  font-size: 14px;
-  transition: background 0.2s;
-}
-
-.btn-primary:hover:not(:disabled) {
-  background: var(--color-primary-hover);
-}
-
-.btn-primary:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.btn-link {
+.btn-ghost {
   margin-right: auto;
-
-  background: none;
-  border: none;
-  color: var(--color-primary);
-  cursor: pointer;
-  padding: 0;
-  font-size: 14px;
-  text-align: left;
 }
-
-.btn-link:hover {
-  text-decoration: underline;
-}
-
 </style>

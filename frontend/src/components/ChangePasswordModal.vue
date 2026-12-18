@@ -1,14 +1,15 @@
 <template>
   <BaseModal @close="onClose">
     <template #title>
-      <h3 class="title">{{ t('users.changePassword') }}</h3>
+      <h2 class="modal-title">{{ t('users.changePassword') }}</h2>
     </template>
     <form @submit.prevent="onSubmit" class="form">
 
       <label class="field">
-        <span>{{ t('users.newPassword') }}</span>
+        <span class="label">{{ t('users.newPassword') }}</span>
         <input
           v-model="newPassword"
+          class="input"
           type="password"
           required
           :placeholder="t('users.placeholder.newPassword')"
@@ -19,13 +20,11 @@
           <div class="strength-bar">
             <div
               class="strength-fill"
-              :style="{
-                width: `${passwordValidation.score}%`,
-                backgroundColor: strengthColor
-              }"
+              :class="`strength-${passwordValidation.strength}`"
+              :style="{ width: `${passwordValidation.score}%` }"
             ></div>
           </div>
-          <div class="strength-text" :style="{ color: strengthColor }">
+          <div class="strength-text" :class="`strength-${passwordValidation.strength}`">
             {{ strengthText }} ({{ passwordValidation.score }}/100)
           </div>
           <ul v-if="passwordValidation.errors.length > 0" class="error-list">
@@ -36,24 +35,25 @@
 
 
       <label class="field">
-        <span>{{ t('users.confirmPassword') }}</span>
+        <span class="label">{{ t('users.confirmPassword') }}</span>
         <input
           v-model="confirmPassword"
+          class="input"
           type="password"
           required
           :placeholder="t('users.placeholder.confirmPassword')"
         />
-        <span v-if="confirmPassword && newPassword !== confirmPassword" class="field-error">
+        <span v-if="confirmPassword && newPassword !== confirmPassword" class="error-text">
           {{ t('users.passwordMismatch') }}
         </span>
       </label>
 
-      <p v-if="error" class="error">{{ error }}</p>
+      <p v-if="error" class="error banner banner-danger" role="alert">{{ error }}</p>
     </form>
     <template #footer>
-      <button class="btn" @click="onClose" :disabled="submitting">{{ t('common.cancel') }}</button>
+      <button class="btn btn-secondary" @click="onClose" :disabled="submitting">{{ t('common.cancel') }}</button>
       <button
-        class="btn primary"
+        class="btn primary btn-primary"
         @click="onSubmit"
         :disabled="submitting || !newPassword || !confirmPassword || !isFormValid"
       >
@@ -71,7 +71,6 @@ import { userApi } from '@/services/api'
 import { useElevatedAction, isElevationCancelled, isElevationSessionChanged } from '@/composables/useElevatedAction'
 import {
   validatePassword,
-  getPasswordStrengthColor,
   getPasswordStrengthText,
   PasswordPolicies,
   type PasswordValidationResult
@@ -93,11 +92,6 @@ const isPasswordValid = computed(() => {
 
 const isFormValid = computed(() => {
   return isPasswordValid.value && newPassword.value === confirmPassword.value
-})
-
-const strengthColor = computed(() => {
-  if (!passwordValidation.value) return '#9ca3af'
-  return getPasswordStrengthColor(passwordValidation.value.strength)
 })
 
 const strengthText = computed(() => {
@@ -158,55 +152,103 @@ const onSubmit = async () => {
 </script>
 
 <style scoped>
-.title { margin: 0; font-size: 1.125rem; font-weight: 600; color: var(--color-text-primary); }
-.form { display: flex; flex-direction: column; gap: 0.75rem; }
-.field { display: flex; flex-direction: column; gap: 0.375rem; }
-.field span { color: var(--color-text-secondary); font-size: 0.875rem; }
-input {
-  border: 1px solid var(--color-border-primary);
-  border-radius: 0.375rem;
-  padding: 0.5rem;
-  font-size: 0.875rem;
-  font-family: inherit;
-  background-color: var(--color-bg-primary);
-  color: var(--color-text-primary);
-  transition: var(--transition-interactive);
+.modal-title {
+  margin: 0;
+  font-size: var(--text-xl);
+  font-weight: 600;
+  line-height: var(--leading-snug);
+  letter-spacing: var(--tracking-tight);
+  color: var(--ink-1);
 }
-input:focus {
-  outline: none;
-  border-color: var(--color-border-focus);
-}
-.field-error {
-  color: var(--color-error);
-  font-size: 0.75rem;
-  margin-top: 0.25rem;
-}
-.error { color: var(--color-error); font-size: 0.875rem; margin: 0; }
-.btn {
-  padding: 0.5rem 1rem;
-  border: none;
-  border-radius: 0.375rem;
-  cursor: pointer;
-  background: var(--color-bg-active);
-  color: var(--color-text-secondary);
-  transition: var(--transition-interactive);
-}
-.btn.primary { background: var(--color-success); color: var(--color-text-inverse); }
-.btn.primary:hover { background: var(--color-success-hover); }
-.btn:disabled { opacity: 0.6; cursor: not-allowed; }
 
-.password-feedback { margin-top: 0.5rem; }
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.password-feedback {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin-top: var(--space-1);
+}
+
 .strength-bar {
   width: 100%;
   height: 4px;
-  background-color: var(--color-bg-active);
-  border-radius: 2px;
   overflow: hidden;
-  margin-bottom: 0.25rem;
+  border-radius: var(--radius-pill);
+  background-color: var(--paper-active);
 }
-.strength-fill { height: 100%; transition: width 0.3s ease, background-color 0.3s ease; }
-.strength-text { font-size: 0.75rem; font-weight: 500; margin-bottom: 0.25rem; }
-.error-list { list-style: none; padding: 0; margin: 0.25rem 0 0 0; font-size: 0.75rem; color: var(--color-error); }
-.error-list li { padding: 0.125rem 0; }
-.error-list li::before { content: '• '; margin-right: 0.25rem; }
+
+.strength-fill {
+  height: 100%;
+  transition: width 0.3s ease, background-color 0.3s ease;
+}
+
+.strength-text {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--text-xs);
+  font-weight: 500;
+}
+
+
+.strength-weak {
+  color: var(--tone-danger-text);
+}
+
+.strength-medium {
+  color: var(--tone-warning-text);
+}
+
+.strength-strong {
+  color: var(--tone-success-text);
+}
+
+.strength-fill.strength-weak {
+  background-color: var(--tone-danger);
+}
+
+.strength-fill.strength-medium {
+  background-color: var(--tone-warning);
+}
+
+.strength-fill.strength-strong {
+  background-color: var(--tone-success);
+}
+
+.error-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-xs);
+  color: var(--tone-danger-text);
+}
+
+.error-list li {
+  padding: 2px 0;
+}
+
+.error-list li::before {
+  content: '• ';
+  margin-right: var(--space-1);
+}
+
+.banner {
+  margin: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--line-1);
+  border-left-width: 3px;
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+}
+
+.banner-danger {
+  background-color: var(--tone-danger-bg);
+  border-left-color: var(--tone-danger);
+  color: var(--tone-danger-text);
+}
 </style>

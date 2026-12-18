@@ -1,5 +1,14 @@
 <template>
-  <div class="user-avatar" :class="[`size-${size}`, { 'clickable': clickable }]" @click="handleClick">
+  <div
+    class="user-avatar"
+    :class="[`size-${size}`, { 'clickable': clickable }]"
+    :tabindex="clickable ? 0 : undefined"
+    :role="clickable ? 'button' : undefined"
+    :aria-label="clickable ? (user.nickname || user.name) : undefined"
+    @click="handleClick"
+    @keydown.enter.prevent="handleClick"
+    @keydown.space.prevent="handleClick"
+  >
     <img
       v-if="user.avatar && !imageError"
       :src="avatarSrc"
@@ -61,35 +70,39 @@ const handleClick = () => {
 </script>
 
 <style scoped>
+
 .user-avatar {
   position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 50%;
   overflow: hidden;
-  background: linear-gradient(135deg, #155e75 0%, #0f3d4c 100%);
-  color: var(--color-text-inverse);
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-pill);
+  background-color: var(--accent-soft);
+  color: var(--accent-strong);
+  font-family: var(--font-display);
   font-weight: 600;
+  line-height: 1;
   transition: var(--transition-interactive);
 }
 
 .size-small {
   width: 32px;
   height: 32px;
-  font-size: 14px;
+  font-size: var(--text-sm);
 }
 
 .size-medium {
   width: 48px;
   height: 48px;
-  font-size: 20px;
+  font-size: var(--text-xl);
 }
 
 .size-large {
   width: 80px;
   height: 80px;
-  font-size: 32px;
+  font-size: var(--text-3xl);
 }
 
 .avatar-image {
@@ -112,28 +125,31 @@ const handleClick = () => {
 
 .clickable:hover {
   transform: scale(1.05);
-  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
 .avatar-tooltip {
   position: absolute;
   bottom: 120%;
   left: 50%;
-  transform: translateX(-50%);
-  background-color: var(--color-text-primary);
-  color: var(--color-text-inverse);
-  padding: 8px 12px;
-  border-radius: 6px;
-  font-size: 12px;
-  font-weight: 400;
-  white-space: nowrap;
+  z-index: var(--z-dropdown);
   max-width: 200px;
+  padding: var(--space-2) var(--space-3);
   overflow: hidden;
+  border-radius: var(--radius-sm);
+  background-color: var(--ink-1);
+  color: var(--paper-surface);
+  font-family: var(--font-body);
+  font-size: var(--text-xs);
+  font-weight: 400;
+  line-height: var(--leading-normal);
   text-overflow: ellipsis;
+  white-space: nowrap;
   opacity: 0;
   pointer-events: none;
+  transform: translateX(-50%);
   transition: opacity 0.2s;
-  z-index: 100;
 }
 
 .user-avatar:hover .avatar-tooltip {
@@ -145,8 +161,8 @@ const handleClick = () => {
   position: absolute;
   top: 100%;
   left: 50%;
-  transform: translateX(-50%);
   border: 6px solid transparent;
-  border-top-color: var(--color-text-primary);
+  border-top-color: var(--ink-1);
+  transform: translateX(-50%);
 }
 </style>

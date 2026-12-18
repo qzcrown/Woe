@@ -1,125 +1,135 @@
 <template>
   <BaseModal @close="emitClose">
     <template #title>
-      <h2 class="modal-title">{{ $t('messages.sendNotification') }}</h2>
+      <div class="slip-heading">
+        <p class="ds-eyebrow">{{ $t('messages.sendEyebrow') }}</p>
+        <h2 class="modal-title">{{ $t('messages.sendNotification') }}</h2>
+      </div>
     </template>
 
-    <div class="form-group">
-      <label class="label">{{ $t('messages.targetApplication') }}</label>
-      <select v-model="form.appId" class="input">
-        <option value="" disabled>{{ $t('messages.selectApplicationPlaceholder') }}</option>
-        <option v-for="app in applications" :key="app.id" :value="app.id">
-          {{ app.name }}
-        </option>
-      </select>
-      <p v-if="errors.appId" class="error">{{ errors.appId }}</p>
-    </div>
+    <div class="slip-form">
+      <UiField :label="$t('messages.targetApplication')" :error="errors.appId">
+        <template #default="{ id }">
+          <select :id="id" v-model="form.appId" class="select">
+            <option value="" disabled>{{ $t('messages.selectApplicationPlaceholder') }}</option>
+            <option v-for="app in applications" :key="app.id" :value="app.id">
+              {{ app.name }}
+            </option>
+          </select>
+        </template>
+      </UiField>
 
-    <div class="form-group">
-      <label class="label">{{ $t('messages.notificationType') }}</label>
-      <select v-model="form.type" class="input" @change="updatePriorityByType">
-        <option value="success">{{ $t('common.success') }}</option>
-        <option value="error">{{ $t('common.error') }}</option>
-        <option value="warning">{{ $t('common.warning') }}</option>
-        <option value="info">{{ $t('common.info') }}</option>
-      </select>
-    </div>
+      <div class="field-pair">
+        <UiField :label="$t('messages.notificationType')">
+          <template #default="{ id }">
+            <select :id="id" v-model="form.type" class="select" @change="updatePriorityByType">
+              <option value="success">{{ $t('common.success') }}</option>
+              <option value="error">{{ $t('common.error') }}</option>
+              <option value="warning">{{ $t('common.warning') }}</option>
+              <option value="info">{{ $t('common.info') }}</option>
+            </select>
+          </template>
+        </UiField>
 
-    <div class="form-group">
-      <label class="label">{{ $t('messages.priority') }}</label>
-      <select v-model="form.priority" class="input" @change="handlePriorityChange">
-        <option value="0">{{ $t('messages.priorityLow') }}</option>
-        <option value="1">{{ $t('messages.priorityNormal') }}</option>
-        <option value="2">{{ $t('messages.priorityHigh') }}</option>
-        <option value="3">{{ $t('messages.priorityEmergency') }}</option>
-      </select>
-    </div>
+        <UiField :label="$t('messages.priority')">
+          <template #default="{ id }">
+            <select :id="id" v-model="form.priority" class="select" @change="handlePriorityChange">
+              <option value="0">{{ $t('messages.priorityLow') }}</option>
+              <option value="1">{{ $t('messages.priorityNormal') }}</option>
+              <option value="2">{{ $t('messages.priorityHigh') }}</option>
+              <option value="3">{{ $t('messages.priorityEmergency') }}</option>
+            </select>
+          </template>
+        </UiField>
+      </div>
 
-    <div class="form-group">
-      <label class="label">{{ $t('messages.titleLabel') }}</label>
-      <input v-model="form.title" class="input" :placeholder="$t('messages.titlePlaceholder') as string" />
-      <p v-if="errors.title" class="error">{{ errors.title }}</p>
-    </div>
+      <UiField :label="$t('messages.titleLabel')" :error="errors.title">
+        <UiInput v-model="form.title" :placeholder="$t('messages.titlePlaceholder') as string" />
+      </UiField>
 
-    <div class="form-group">
-      <div class="content-header">
-        <label class="label">{{ $t('messages.content') }}</label>
-        <button
-          type="button"
-          class="render-toggle"
-          :class="{ active: form.markdown }"
-          :title="form.markdown ? ($t('messages.backToEdit') as string) : ($t('messages.previewRender') as string)"
-          @click="onToggleRender"
-        >
-          <span class="render-toggle-mark">M↓</span>
-          <span>{{ form.markdown ? $t('messages.backToEdit') : $t('messages.previewRender') }}</span>
+      <div class="field">
+        <div class="content-header">
+          <label class="label" for="send-content">{{ $t('messages.content') }}</label>
+          <button
+            type="button"
+            class="render-toggle"
+            :class="{ active: form.markdown }"
+            :title="form.markdown ? ($t('messages.backToEdit') as string) : ($t('messages.previewRender') as string)"
+            @click="onToggleRender"
+          >
+            <span class="render-toggle-mark">M↓</span>
+            <span>{{ form.markdown ? $t('messages.backToEdit') : $t('messages.previewRender') }}</span>
+          </button>
+        </div>
+        <div class="content-area">
+          <UiTextarea
+            v-if="!form.markdown"
+            id="send-content"
+            v-model="form.content"
+            rows="4"
+            :invalid="Boolean(errors.content)"
+            :placeholder="$t('messages.contentPlaceholder') as string"
+          />
+          <div v-else ref="wysiwygHost" class="content-rendered markdown-body"></div>
+        </div>
+        <p v-if="errors.content" class="error-text">{{ errors.content }}</p>
+      </div>
+
+
+      <div class="advanced-section">
+        <button type="button" class="collapse-toggle" @click="isAdvancedOpen = !isAdvancedOpen">
+          <span class="collapse-icon" :class="{ 'is-open': isAdvancedOpen }">▶</span>
+          <span>{{ $t('messages.advancedOptions') }}</span>
+          <span v-if="form.tags.length > 0" class="tag-count">({{ form.tags.length }})</span>
         </button>
-      </div>
-      <div class="content-area">
-        <textarea
-          v-if="!form.markdown"
-          v-model="form.content"
-          rows="4"
-          class="textarea"
-          :placeholder="$t('messages.contentPlaceholder') as string"
-        ></textarea>
-        <div v-else ref="wysiwygHost" class="content-rendered markdown-body"></div>
-      </div>
-      <p v-if="errors.content" class="error">{{ errors.content }}</p>
-    </div>
+
+        <div v-show="isAdvancedOpen" class="collapse-content">
+
+          <div class="field">
+            <label class="label" for="send-tag-input">{{ $t('messages.filterTags') }}</label>
 
 
-    <div class="advanced-section">
-      <button type="button" class="collapse-toggle" @click="isAdvancedOpen = !isAdvancedOpen">
-        <span class="collapse-icon" :class="{ 'is-open': isAdvancedOpen }">▶</span>
-        <span>{{ $t('messages.advancedOptions') }}</span>
-        <span v-if="form.tags.length > 0" class="tag-count">({{ form.tags.length }})</span>
-      </button>
-
-      <div v-show="isAdvancedOpen" class="collapse-content">
-
-        <div class="form-group">
-          <label class="label">{{ $t('messages.filterTags') }}</label>
-
-
-          <div v-if="form.tags.length > 0" class="selected-tags">
-            <button v-for="(tag, index) in form.tags" :key="index"
-              type="button" class="tag selected" @click="removeTag(index)"
-              :title="$t('messages.removeTagNamed', { tag })"
-              :aria-label="$t('messages.removeTagNamed', { tag })">
-              {{ tag }}
-              <span class="tag-remove"><X :size="12" aria-hidden="true" /></span>
-            </button>
-          </div>
-
-
-          <div class="tag-input-wrapper">
-            <input
-              v-model="newTagInput"
-              class="input tag-input"
-              :placeholder="$t('messages.tagPlaceholder')"
-              @keydown.enter.prevent="addNewTag"
-              @keydown.comma.prevent="addNewTag"
-            />
-            <button type="button" class="tag-add-btn" @click="addNewTag">
-              {{ $t('common.add') }}
-            </button>
-          </div>
-          <p class="tag-hint">{{ $t('messages.tagHint') }}</p>
-
-
-          <div v-if="tagHistory.length > 0" class="tag-history">
-            <div class="tag-history-label">{{ $t('messages.tagHistory') }}:</div>
-            <div class="tag-history-list">
-              <span
-                v-for="tag in availableHistoryTags"
-                :key="tag"
-                class="tag history"
-                @click="addTagFromHistory(tag)"
-                :title="$t('messages.clickToAdd')"
-              >
+            <div v-if="form.tags.length > 0" class="selected-tags">
+              <button v-for="(tag, index) in form.tags" :key="index"
+                type="button" class="tag selected" @click="removeTag(index)"
+                :title="$t('messages.removeTagNamed', { tag })"
+                :aria-label="$t('messages.removeTagNamed', { tag })">
                 {{ tag }}
-              </span>
+                <span class="tag-remove"><X :size="12" aria-hidden="true" /></span>
+              </button>
+            </div>
+
+
+            <div class="tag-input-wrapper">
+              <input
+                id="send-tag-input"
+                v-model="newTagInput"
+                class="input tag-input"
+                :placeholder="$t('messages.tagPlaceholder')"
+                @keydown.enter.prevent="addNewTag"
+                @keydown.comma.prevent="addNewTag"
+              />
+              <UiButton class="tag-add-btn" variant="secondary" @click="addNewTag">
+                {{ $t('common.add') }}
+              </UiButton>
+            </div>
+            <p class="hint">{{ $t('messages.tagHint') }}</p>
+
+
+            <div v-if="tagHistory.length > 0" class="tag-history">
+              <div class="tag-history-label">{{ $t('messages.tagHistory') }}:</div>
+              <div class="tag-history-list">
+                <button
+                  v-for="tag in availableHistoryTags"
+                  :key="tag"
+                  type="button"
+                  class="tag history"
+                  @click="addTagFromHistory(tag)"
+                  :title="$t('messages.clickToAdd')"
+                >
+                  {{ tag }}
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -127,10 +137,10 @@
     </div>
 
     <template #footer>
-      <button class="cancel-btn" @click="emitClose">{{ $t('common.cancel') }}</button>
-      <button class="submit-btn" :disabled="submitting" @click="submit">
+      <UiButton class="cancel-btn" variant="secondary" @click="emitClose">{{ $t('common.cancel') }}</UiButton>
+      <UiButton class="submit-btn" :disabled="submitting" @click="submit">
         {{ submitting ? ($t('common.loading') as string) : ($t('messages.send') as string) }}
-      </button>
+      </UiButton>
     </template>
   </BaseModal>
 </template>
@@ -140,6 +150,10 @@ import { ref, watch, nextTick, onMounted, onBeforeUnmount, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { X } from '@lucide/vue'
 import BaseModal from '@/components/BaseModal.vue'
+import UiButton from '@/components/ui/UiButton.vue'
+import UiField from '@/components/ui/UiField.vue'
+import UiInput from '@/components/ui/UiInput.vue'
+import UiTextarea from '@/components/ui/UiTextarea.vue'
 import { applicationApi, messageApi } from '@/services/api'
 import type { Application, Message } from '@/types'
 import { showError } from '@/utils/errorHandler'
@@ -422,75 +436,125 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.modal-title { font-size: 1.25rem; font-weight: 600; color: var(--color-text-primary); }
-.form-group { margin-bottom: 1rem; }
-.label { display: block; margin-bottom: 0.5rem; color: var(--color-text-secondary); font-weight: 500; }
-.input, .textarea, select {
-  width: 100%;
-  padding: 0.5rem 0.75rem;
-  border: 1px solid var(--color-border-secondary);
-  border-radius: 0.375rem;
-  background-color: var(--color-bg-primary);
-  color: var(--color-text-primary);
+.slip-heading {
+  min-width: 0;
+}
+
+.modal-title {
+  margin: 0;
+  font-size: var(--text-xl);
+  font-weight: 600;
+  line-height: var(--leading-snug);
+  letter-spacing: var(--tracking-tight);
+  color: var(--ink-1);
+}
+
+.slip-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.field-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--space-4);
+}
+
+.content-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.content-header .label {
+  margin-bottom: 0;
+}
+
+.render-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 2px var(--space-2);
+  font-size: var(--text-xs);
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-xs);
+  background-color: var(--paper-surface);
+  color: var(--ink-2);
+  cursor: pointer;
   transition: var(--transition-interactive);
 }
-.input:focus, .textarea:focus, select:focus {
-  outline: none;
+
+.render-toggle:hover {
+  color: var(--ink-1);
   border-color: var(--color-border-focus);
 }
-.textarea { resize: vertical; }
-.error { color: var(--color-error); font-size: 0.875rem; margin-top: 0.25rem; }
-.cancel-btn {
-  padding: 0.5rem 1rem;
-  background-color: var(--color-bg-hover);
-  color: var(--color-text-secondary);
-  border: 1px solid var(--color-border-secondary);
-  border-radius: 0.375rem;
-  cursor: pointer;
-  transition: var(--transition-interactive);
+
+.render-toggle.active {
+  background-color: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
 }
-.cancel-btn:hover { background-color: var(--color-bg-active); }
-.submit-btn {
-  padding: 0.5rem 1rem;
-  background-color: var(--color-primary);
-  color: var(--color-text-inverse);
-  border: none;
-  border-radius: 0.375rem;
-  cursor: pointer;
-  transition: var(--transition-interactive);
+
+.render-toggle-mark {
+  font-family: var(--font-mono);
+  font-weight: 700;
 }
-.submit-btn:hover:not(:disabled) { background-color: var(--color-primary-hover); }
-.submit-btn:disabled { opacity: 0.7; cursor: not-allowed; }
+
+.content-area {
+  position: relative;
+}
+
+.content-rendered {
+  min-height: 7.5rem;
+  max-height: 40vh;
+  overflow-y: auto;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-sm);
+  background-color: var(--paper-surface);
+}
+
+
+.content-rendered :deep(.ProseMirror) {
+  outline: none;
+  min-height: 6rem;
+}
+
+.content-rendered :deep(.ProseMirror pre.code-block) {
+  padding: var(--space-2);
+}
 
 
 .advanced-section {
-  margin-bottom: 1rem;
-  border: 1px solid var(--color-border-primary);
-  border-radius: 0.5rem;
+  border: 1px solid var(--line-1);
+  border-radius: var(--radius-sm);
   overflow: hidden;
 }
 
 .collapse-toggle {
-  width: 100%;
-  padding: 0.75rem 1rem;
-  background-color: var(--color-bg-tertiary);
-  border: none;
-  text-align: left;
-  cursor: pointer;
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  font-size: 0.875rem;
-  color: var(--color-text-secondary);
-  transition: background-color 0.2s;
+  gap: var(--space-2);
+  width: 100%;
+  padding: var(--space-3) var(--space-4);
+  border: 0;
+  background-color: var(--paper-sunken);
+  text-align: left;
+  font-size: var(--text-sm);
+  color: var(--ink-2);
+  cursor: pointer;
+  transition: var(--transition-interactive);
 }
 
 .collapse-toggle:hover {
-  background-color: var(--color-bg-hover);
+  background-color: var(--paper-hover);
 }
 
 .collapse-icon {
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   transition: transform 0.2s;
 }
 
@@ -499,176 +563,95 @@ onMounted(() => {
 }
 
 .tag-count {
-  color: var(--color-text-tertiary);
-  font-size: 0.75rem;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--ink-3);
 }
 
 .collapse-content {
-  padding: 1rem;
-  background-color: var(--color-bg-primary);
+  padding: var(--space-4);
+  background-color: var(--paper-surface);
 }
 
 
 .selected-tags {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
-  margin-bottom: 0.75rem;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
 }
 
 .tag {
   display: inline-flex;
   align-items: center;
-  gap: 0.25rem;
-  padding: 0.375rem 0.75rem;
-  border-radius: 9999px;
-  font-size: 0.875rem;
+  gap: var(--space-1);
+  padding: 2px var(--space-3);
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-pill);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
   cursor: pointer;
   transition: var(--transition-interactive);
 }
 
 .tag.selected {
-  background-color: var(--color-info-bg);
-  color: var(--color-info);
-  border: 1px solid var(--color-primary);
-}
+  background-color: var(--accent-soft);
+  border-color: var(--accent);
 
-
-button.tag.selected {
-  font-family: inherit;
-  font-size: 0.875rem;
-  line-height: inherit;
+  color: var(--color-primary-hover);
 }
 
 .tag.selected:hover {
-  background-color: var(--color-primary-light);
+  background-color: var(--paper-hover);
 }
 
 
 .tag.selected:focus-visible {
-  outline: 2px solid var(--color-primary);
+  outline: 2px solid var(--color-border-focus);
   outline-offset: 2px;
 }
 
 .tag.history {
-  background-color: var(--color-bg-hover);
-  color: var(--color-text-secondary);
-  border: 1px solid var(--color-border-secondary);
+  background-color: var(--paper-sunken);
+  border-color: var(--line-2);
+  color: var(--ink-2);
 }
 
 .tag.history:hover {
-  background-color: var(--color-bg-active);
+  background-color: var(--paper-hover);
 }
 
 .tag-remove {
   display: inline-flex;
   align-items: center;
-  margin-left: 0.25rem;
+  margin-left: var(--space-1);
 }
 
 .tag-input-wrapper {
   display: flex;
-  gap: 0.5rem;
-  margin-bottom: 0.25rem;
+  gap: var(--space-2);
 }
 
 .tag-input {
   flex: 1;
 }
 
-.tag-add-btn {
-  padding: 0.5rem 1rem;
-  background-color: var(--color-primary);
-  color: var(--color-text-inverse);
-  border: none;
-  border-radius: 0.375rem;
-  cursor: pointer;
-  font-size: 0.875rem;
-  transition: var(--transition-interactive);
-}
-
-.tag-add-btn:hover {
-  background-color: var(--color-primary-hover);
-}
-
-.tag-hint {
-  font-size: 0.75rem;
-  color: var(--color-text-tertiary);
-  margin-top: 0.25rem;
-  margin-bottom: 0.75rem;
-}
-
 .tag-history {
-  margin-top: 0.75rem;
+  margin-top: var(--space-3);
 }
 
 .tag-history-label {
-  font-size: 0.75rem;
-  color: var(--color-text-tertiary);
-  margin-bottom: 0.5rem;
+  margin-bottom: var(--space-2);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--ink-3);
 }
 
 .tag-history-list {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
-}
-
-
-.content-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  margin-bottom: 0.5rem;
-}
-.content-header .label {
-  margin-bottom: 0;
-}
-.render-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  padding: 0.2rem 0.6rem;
-  font-size: 0.75rem;
-  border: 1px solid var(--color-border-secondary);
-  border-radius: 0.25rem;
-  background: var(--color-bg-primary);
-  color: var(--color-text-secondary);
-  cursor: pointer;
-  transition: var(--transition-interactive);
-}
-.render-toggle:hover {
-  color: var(--color-text-primary);
-  border-color: var(--color-border-focus);
-}
-.render-toggle.active {
-  background: var(--color-primary);
-  border-color: var(--color-primary);
-  color: var(--color-text-inverse);
-}
-.render-toggle-mark {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-weight: 700;
-}
-.content-area {
-  position: relative;
-}
-.content-rendered {
-  min-height: 7.5rem;
-  max-height: 40vh;
-  overflow-y: auto;
-  padding: 0.5rem 0.75rem;
-  border: 1px solid var(--color-border-secondary);
-  border-radius: 0.375rem;
-  background: var(--color-bg-primary);
-}
-
-.content-rendered :deep(.ProseMirror) {
-  outline: none;
-  min-height: 6rem;
-}
-.content-rendered :deep(.ProseMirror pre.code-block) {
-  padding: 0.5rem;
+  gap: var(--space-2);
 }
 </style>

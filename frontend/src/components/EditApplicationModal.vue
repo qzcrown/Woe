@@ -1,28 +1,38 @@
 <template>
   <BaseModal @close="onClose">
     <template #title>
-      <h3 class="title">{{ t('editApplication.title') }}</h3>
+      <div class="slip-heading">
+        <p class="ds-eyebrow">{{ t('editApplication.eyebrow') }}</p>
+        <h2 class="modal-title">{{ t('editApplication.title') }}</h2>
+      </div>
     </template>
-    <form @submit.prevent="onSubmit" class="form">
-      <label class="field">
-        <span>{{ t('editApplication.name') }}</span>
-        <input v-model.trim="name" type="text" required :placeholder="application.name" />
-      </label>
-      <label class="field">
-        <span>{{ t('editApplication.description') }}</span>
-        <textarea v-model.trim="description" :placeholder="application.description || t('editApplication.descriptionPlaceholder')" />
-      </label>
-      <label class="field">
-        <span>{{ t('editApplication.defaultPriority') }}</span>
-        <input v-model.number="defaultPriority" type="number" min="0" max="3" :placeholder="application.defaultPriority?.toString() || '0'" />
-      </label>
-      <p v-if="error" class="error">{{ error }}</p>
+
+    <form class="form" @submit.prevent="onSubmit">
+      <UiField :label="t('editApplication.name')" :error="nameError">
+        <UiInput v-model="name" type="text" required :placeholder="application.name" />
+      </UiField>
+
+      <UiField :label="t('editApplication.description')">
+        <UiTextarea
+          v-model="description"
+          :placeholder="application.description || t('editApplication.descriptionPlaceholder')"
+        />
+      </UiField>
+
+      <UiField :label="t('editApplication.defaultPriority')" :hint="t('createApplication.priorityPlaceholder')">
+        <UiInput v-model="defaultPriority" type="number" min="0" max="3" />
+      </UiField>
+
+      <p v-if="error" class="error-text" role="alert">{{ error }}</p>
     </form>
+
     <template #footer>
-      <button class="btn" @click="onClose" :disabled="submitting">{{ t('editApplication.cancel') }}</button>
-      <button class="btn primary" @click="onSubmit" :disabled="submitting || !name">
+      <UiButton variant="secondary" :disabled="submitting" @click="onClose">
+        {{ t('editApplication.cancel') }}
+      </UiButton>
+      <UiButton variant="accent" :disabled="submitting || !name" @click="onSubmit">
         {{ submitting ? t('editApplication.updating') : t('editApplication.update') }}
-      </button>
+      </UiButton>
     </template>
   </BaseModal>
 </template>
@@ -31,6 +41,10 @@
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BaseModal from './BaseModal.vue'
+import UiButton from '@/components/ui/UiButton.vue'
+import UiField from '@/components/ui/UiField.vue'
+import UiInput from '@/components/ui/UiInput.vue'
+import UiTextarea from '@/components/ui/UiTextarea.vue'
 import { applicationApi } from '@/services/api'
 
 
@@ -44,26 +58,37 @@ const props = defineProps<{
 
 const emit = defineEmits<{ (e: 'close'): void; (e: 'updated'): void }>()
 
-const name = ref(props.application.name)
-const description = ref(props.application.description || '')
-const defaultPriority = ref<number | undefined>(props.application.defaultPriority)
+const name = ref<string>(props.application.name)
+const description = ref<string>(props.application.description || '')
+const defaultPriority = ref<string | number>(props.application.defaultPriority ?? '')
 const submitting = ref(false)
 const error = ref('')
 
+const nameError = ref('')
+
 const onClose = () => emit('close')
+
+
+const parsePriority = (raw: string | number): number | undefined => {
+  if (raw === '') return undefined
+  const parsed = Number(raw)
+  return Number.isFinite(parsed) ? parsed : undefined
+}
 
 const onSubmit = async () => {
   error.value = ''
-  if (!name.value) {
-    error.value = t('editApplication.nameRequired')
+  nameError.value = ''
+  const trimmedName = name.value.trim()
+  if (!trimmedName) {
+    nameError.value = t('editApplication.nameRequired')
     return
   }
   submitting.value = true
   try {
     await applicationApi.updateApplication(props.application.id, {
-      name: name.value,
-      description: description.value || undefined,
-      defaultPriority: defaultPriority.value,
+      name: trimmedName,
+      description: description.value.trim() || undefined,
+      defaultPriority: parsePriority(defaultPriority.value),
     })
     emit('updated')
     emit('close')
@@ -76,35 +101,22 @@ const onSubmit = async () => {
 </script>
 
 <style scoped>
-.title { margin: 0; font-size: 1.125rem; font-weight: 600; color: var(--color-text-primary); }
-.form { display: flex; flex-direction: column; gap: 0.75rem; }
-.field { display: flex; flex-direction: column; gap: 0.375rem; }
-.field span { color: var(--color-text-secondary); font-size: 0.875rem; }
-input, textarea {
-  border: 1px solid var(--color-border-primary);
-  border-radius: 0.375rem;
-  padding: 0.5rem;
-  font-size: 0.875rem;
-  background-color: var(--color-bg-primary);
-  color: var(--color-text-primary);
-  transition: var(--transition-interactive);
+.slip-heading {
+  min-width: 0;
 }
-input:focus, textarea:focus {
-  outline: none;
-  border-color: var(--color-border-focus);
+
+.modal-title {
+  margin: 0;
+  font-size: var(--text-xl);
+  font-weight: 600;
+  line-height: var(--leading-snug);
+  letter-spacing: var(--tracking-tight);
+  color: var(--ink-1);
 }
-textarea { min-height: 80px; resize: vertical; }
-.error { color: var(--color-error); font-size: 0.875rem; }
-.btn {
-  padding: 0.5rem 1rem;
-  border: none;
-  border-radius: 0.375rem;
-  cursor: pointer;
-  background: var(--color-bg-active);
-  color: var(--color-text-secondary);
-  transition: var(--transition-interactive);
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
 }
-.btn.primary { background: var(--color-primary); color: var(--color-text-inverse); }
-.btn.primary:hover { background: var(--color-primary-hover); }
-.btn:disabled { opacity: 0.6; cursor: not-allowed; }
 </style>

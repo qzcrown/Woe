@@ -1,57 +1,93 @@
 <template>
   <Layout>
     <div class="clients">
-      <div class="page-header">
-        <h1 class="page-title">{{ $t('common.clients') }}</h1>
-        <button @click="showCreateModal = true" class="create-btn">{{ $t('clients.add') }}</button>
-      </div>
+      <UiPageHeader
+        :eyebrow="$t('clients.eyebrow')"
+        :title="$t('common.clients')"
+        :subtitle="$t('clients.subtitle')"
+      >
+        <template #meta>
+          <span>{{ clients.length }}</span>
+        </template>
+        <template #actions>
+          <UiButton class="create-btn" variant="accent" @click="showCreateModal = true">
+            <Plus :size="14" aria-hidden="true" />
+            <span>{{ $t('clients.add') }}</span>
+          </UiButton>
+        </template>
+      </UiPageHeader>
 
       <div v-if="loading" class="loading-container">
         <LoadingSpinner :text="$t('clients.loadingClients')" />
       </div>
 
-      <div v-else-if="listError" class="error-message">{{ listError }}</div>
+      <p v-else-if="listError" class="banner banner-danger" role="alert">{{ listError }}</p>
 
       <div v-else class="clients-grid">
-        <div v-for="client in clients" :key="client.id" class="client-card">
-          <div class="client-header">
-            <h3>{{ client.name }}</h3>
-          </div>
-          <div class="client-info">
+
+        <article
+          v-for="client in clients"
+          :key="client.id"
+          class="card card-ticket client-card"
+          :class="`card-stripe-${statusTone(client.tokenStatus)}`"
+        >
+          <header class="card-header client-card-head">
+            <div class="card-header-text">
+              <h3 class="card-title">{{ client.name }}</h3>
+              <p class="card-subtitle client-device">{{ client.deviceModel || $t('clients.noDeviceModel') }}</p>
+            </div>
+            <div class="card-actions">
+
+              <UiBadge class="platform-badge" :tone="platformTone(client.platform)" mono>
+                {{ getPlatformText(client.platform) }}
+              </UiBadge>
+            </div>
+          </header>
 
 
-            <p class="client-detail">
-              <strong>{{ $t('clients.platform') }}:</strong>
-              <span class="platform-badge">{{ getPlatformText(client.platform) }}</span>
-            </p>
-            <p v-if="client.deviceModel" class="client-detail">
-              <strong>{{ $t('clients.deviceModel') }}:</strong>
-              <span>{{ client.deviceModel }}</span>
-            </p>
-            <p class="client-detail">
-              <strong>{{ $t('clients.tokenStatus') }}:</strong>
-              <span class="status-tag" :class="`status-${client.tokenStatus || 'active'}`">
-                {{ $t(`clients.status.${client.tokenStatus || 'active'}`) }}
-              </span>
-            </p>
-            <p class="client-last-ping">{{ $t('clients.lastUsed') }}: {{ formatDate(client.lastUsed || '') || $t('common.never') }}</p>
+
+          <div class="card-body client-card-meta">
+            <dl class="meta-list">
+              <div class="meta-item">
+                <dt>{{ $t('clients.metaId') }}</dt>
+                <dd>{{ client.id }}</dd>
+              </div>
+              <div class="meta-item">
+                <dt>{{ $t('clients.tokenStatus') }}</dt>
+                <dd>
+                  <UiBadge :tone="statusTone(client.tokenStatus)" dot>
+                    {{ $t(`clients.status.${client.tokenStatus || 'active'}`) }}
+                  </UiBadge>
+                </dd>
+              </div>
+              <div class="meta-item">
+                <dt>{{ $t('clients.metaCreated') }}</dt>
+                <dd>{{ formatDate(createdAtOf(client)) || $t('common.never') }}</dd>
+              </div>
+              <div class="meta-item">
+                <dt>{{ $t('clients.lastUsed') }}</dt>
+                <dd>{{ formatDate(client.lastUsed || '') || $t('common.never') }}</dd>
+              </div>
+            </dl>
           </div>
-          <div class="client-actions">
-            <button type="button" class="edit-btn" @click="editClient(client)">
+
+          <footer class="card-footer client-actions">
+            <UiButton class="edit-btn" variant="secondary" size="sm" @click="editClient(client)">
               <Pencil :size="14" aria-hidden="true" />
               <span>{{ $t('common.edit') }}</span>
-            </button>
-            <button type="button" class="delete-btn" @click="deleteClient(client.id)">
+            </UiButton>
+            <UiButton class="delete-btn" variant="danger" size="sm" @click="deleteClient(client.id)">
               <Trash2 :size="14" aria-hidden="true" />
               <span>{{ $t('common.delete') }}</span>
-            </button>
-          </div>
-        </div>
+            </UiButton>
+          </footer>
+        </article>
       </div>
 
       <EmptyState
         v-if="!loading && !listError && clients.length === 0"
         type="clients"
+        :eyebrow="$t('clients.emptyEyebrow')"
         :title="$t('clients.noClients')"
         :description="$t('clients.emptyDescription')"
       />
@@ -74,10 +110,14 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Pencil, Trash2 } from '@lucide/vue'
+import { Pencil, Plus, Trash2 } from '@lucide/vue'
 import LoadingSpinner from '@/components/LoadingSpinner.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import Layout from '@/components/Layout.vue'
+import UiBadge from '@/components/ui/UiBadge.vue'
+import UiButton from '@/components/ui/UiButton.vue'
+import UiPageHeader from '@/components/ui/UiPageHeader.vue'
+import type { UiTone } from '@/components/ui/types'
 import { clientApi } from '@/services/api'
 import CreateClientModal from '@/components/CreateClientModal.vue'
 import EditClientModal from '@/components/EditClientModal.vue'
@@ -112,6 +152,24 @@ const getPlatformText = (platform?: string): string => {
   const labelKey = clientPlatformLabels[platform]
   return labelKey === undefined ? t('clients.platformUnavailable') : t(labelKey)
 }
+
+
+const platformTone = (platform?: string): UiTone => {
+  if (platform === 'web' || !platform || platform === 'unknown') return 'info'
+  return clientPlatformLabels[platform] === undefined ? 'warning' : 'info'
+}
+
+
+const STATUS_TONES: Record<string, UiTone> = {
+  active: 'success',
+  inactive: 'warning',
+  invalid: 'danger',
+  expired: 'neutral'
+}
+
+const statusTone = (status?: string): UiTone => STATUS_TONES[status ?? 'active'] ?? 'neutral'
+
+const createdAtOf = (client: Client): string | null => client.createdAt ?? null
 
 const loadClients = async () => {
   listError.value = null
@@ -167,213 +225,117 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.clients {
-  max-width: 1200px;
-  margin: 0 auto;
+
+
+.banner {
+  margin: 0 0 var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line-1);
+  border-left-width: 3px;
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
 }
 
-.page-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 2rem;
-}
-
-.page-title {
-  font-size: 2rem;
-  font-weight: bold;
-  color: var(--color-text-primary);
-  margin: 0;
-}
-
-.create-btn {
-  padding: 0.5rem 1rem;
-  background-color: var(--color-success);
-  color: var(--color-text-inverse);
-  border: none;
-  border-radius: 0.375rem;
-  cursor: pointer;
-  transition: var(--transition-interactive);
-}
-
-.create-btn:hover {
-  background-color: var(--color-success-hover);
+.banner-danger {
+  background-color: var(--tone-danger-bg);
+  border-left-color: var(--tone-danger);
+  color: var(--tone-danger-text);
 }
 
 .loading-container {
-  text-align: center;
-  color: var(--color-text-tertiary);
-  padding: 3rem;
-  font-size: 1rem;
+  display: flex;
+  justify-content: center;
+  padding: var(--space-8);
 }
 
 .clients-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
-  gap: 1.5rem;
+  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  gap: var(--space-4);
+  align-items: stretch;
 }
+
 
 .client-card {
-  background: var(--color-bg-primary);
-  padding: 1.5rem;
-  border-radius: 0.75rem;
-  box-shadow: var(--shadow-sm);
   display: flex;
   flex-direction: column;
-  gap: 1rem;
-}
-
-.client-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.client-header h3 {
-  font-size: 1.125rem;
-  font-weight: 600;
-  color: var(--color-text-primary);
-  margin: 0;
-}
-
-.client-type {
-  padding: 0.25rem 0.5rem;
-  background: var(--color-bg-hover);
-  color: var(--color-text-tertiary);
-  border-radius: 0.25rem;
-  font-size: 0.75rem;
-  font-weight: 500;
-}
-
-.client-info {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
-
-.client-detail {
-  font-size: 0.875rem;
-  color: var(--color-text-secondary);
-  margin: 0;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.platform-badge {
-  padding: 0.125rem 0.5rem;
-  background: var(--color-bg-hover);
-  border-radius: 0.25rem;
-  font-size: 0.75rem;
-  font-weight: 500;
-}
-
-.status-tag {
-  padding: 0.125rem 0.5rem;
-  border-radius: 0.25rem;
-  font-size: 0.75rem;
-  font-weight: 500;
-}
-
-.status-active {
-  background: var(--color-success-bg);
-  color: var(--color-success-text);
-}
-
-.status-inactive {
-  background: var(--color-warning-bg);
-  color: var(--color-warning-hover);
-}
-
-.status-invalid {
-  background: var(--color-error-bg);
-  color: var(--color-error);
-}
-
-.status-expired {
-  background: var(--color-priority-normal-bg);
-  color: var(--color-text-muted);
-}
-
-.client-last-ping {
-  font-size: 0.75rem;
-  color: var(--color-text-muted);
-  margin: 0;
-}
-
-.client-actions {
-  display: flex;
-  gap: 0.5rem;
-  flex-wrap: wrap;
-}
-
-.client-actions button {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  padding: 0.375rem 0.75rem;
-  color: var(--color-text-inverse);
-  border: none;
-  border-radius: 0.375rem;
-  cursor: pointer;
-  font-size: 0.875rem;
   transition: var(--transition-interactive);
 }
 
-.edit-btn {
-  background-color: var(--color-primary);
+.client-card:hover {
+  box-shadow: var(--shadow-md);
 }
 
-.edit-btn:hover {
-  background-color: var(--color-primary-hover);
+.client-card-head {
+  align-items: flex-start;
+  gap: var(--space-4);
 }
 
-.delete-btn {
-  background-color: var(--color-error);
+.client-device {
+  line-height: var(--leading-normal);
 }
 
-.delete-btn:hover {
-  background-color: var(--color-error-hover);
+.client-card-meta {
+  flex: 1;
 }
 
 
-.client-actions button:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 2px;
+.meta-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3) var(--space-5);
+  margin: 0;
+}
+
+.meta-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.meta-list dt {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.meta-list dd {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--text-xs);
+  color: var(--ink-1);
+  word-break: break-word;
+}
+
+.client-actions {
+  justify-content: stretch;
+  gap: var(--space-2);
+}
+
+.client-actions :deep(.btn) {
+  flex: 1;
+  min-width: 0;
+  padding: 0 var(--space-2);
+}
+
+.client-actions :deep(.btn span) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 @media (max-width: 768px) {
-  .page-header {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 1rem;
-  }
-
   .clients-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  .client-header {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0.5rem;
+  .meta-list {
+    grid-template-columns: minmax(0, 1fr);
   }
-
-  .client-actions {
-    justify-content: stretch;
-  }
-
-  .client-actions button {
-    flex: 1;
-  }
-}
-
-.error-message {
-  background-color: var(--color-error-bg);
-  color: var(--color-error);
-  padding: 1rem;
-  border-radius: 0.375rem;
-  margin-bottom: 1rem;
-  border: 1px solid var(--color-error);
 }
 </style>

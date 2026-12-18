@@ -4,96 +4,18 @@
     <div v-if="isElevated" class="elevation-ring" aria-hidden="true"></div>
 
     <div class="sr-only" role="status" aria-live="polite">{{ elevationAnnouncement }}</div>
-    <nav class="navbar">
-      <div class="nav-brand">
-        <h1>Woe</h1>
+
+
+    <header class="topbar">
+      <div class="brand">
+        <span class="monogram" aria-hidden="true">W</span>
+        <span class="wordmark">Woe</span>
       </div>
-      <div
-        id="mobile-menu"
-        ref="mobileMenuEl"
-        class="nav-menu"
-        :class="{ open: mobileMenuOpen }"
-        @keydown.escape.prevent="closeMobileMenu(true)"
-      >
-        <router-link to="/" class="nav-item" active-class="active" @click="mobileMenuOpen = false">
-          {{ $t('common.dashboard') }}
-        </router-link>
-        <router-link to="/messages" class="nav-item" active-class="active" @click="mobileMenuOpen = false">
-          {{ $t('common.messages') }}
-        </router-link>
-        <router-link to="/applications" class="nav-item" active-class="active" @click="mobileMenuOpen = false">
-          {{ $t('common.applications') }}
-        </router-link>
-        <router-link to="/clients" class="nav-item" active-class="active" @click="mobileMenuOpen = false">
-          {{ $t('common.clients') }}
-        </router-link>
-        <router-link to="/plugins" class="nav-item" active-class="active" @click="mobileMenuOpen = false">
-          {{ $t('common.plugins') }}
-        </router-link>
-        <router-link to="/users" class="nav-item" active-class="active" v-if="authStore.user?.admin" @click="mobileMenuOpen = false">
-          {{ $t('common.users') }}
-        </router-link>
-        <router-link to="/settings" class="nav-item" active-class="active" @click="mobileMenuOpen = false">
-          {{ $t('common.settings') }}
-        </router-link>
-
-        <div class="mobile-extra">
-          <button
-            type="button"
-            class="lang-btn"
-            :title="$t('common.switchLanguage')"
-            @click="toggleLanguage"
-          >
-            {{ currentLocale === 'zh-CN' ? 'EN' : '中文' }}
-          </button>
-          <button v-if="authStore.user" type="button" class="mobile-profile" @click="showProfileModal = true">
-            <UserAvatar :user="authStore.user" size="small" :clickable="true" />
-            <span>{{ authStore.user?.nickname || authStore.user?.name }}</span>
-          </button>
-          <button type="button" class="logout-btn" @click="logout">
-            {{ $t('common.logout') }}
-          </button>
-        </div>
-      </div>
-      <div class="nav-user">
-
-        <div class="language-switcher desktop-only">
-          <button
-            @click="toggleLanguage"
-            class="lang-btn"
-            :title="$t('common.switchLanguage')"
-          >
-            {{ currentLocale === 'zh-CN' ? 'EN' : '中文' }}
-          </button>
-        </div>
-
-
-        <div class="theme-switcher">
-          <button
-            @click="toggleTheme"
-            class="theme-btn"
-            :title="themeModeLabel"
-          >
-            <svg v-if="themeMode === 'light'" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-              <circle cx="12" cy="12" r="4"/>
-              <path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/>
-            </svg>
-            <svg v-else-if="themeMode === 'dark'" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
-            </svg>
-            <svg v-else width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-              <rect x="2" y="3" width="20" height="14" rx="2"/>
-              <path d="M8 21h8m-4-4v4"/>
-            </svg>
-          </button>
-        </div>
-
-        <div class="user-profile desktop-only" @click="showProfileModal = true" v-if="authStore.user">
-          <UserAvatar :user="authStore.user" size="small" :clickable="true" />
-          <span class="user-info">{{ authStore.user?.nickname || authStore.user?.name }}</span>
-        </div>
-        <button @click="logout" class="logout-btn desktop-only">
-          {{ $t('common.logout') }}
+      <div class="topbar-actions">
+        <button type="button" class="theme-btn" :title="themeModeLabel" @click="toggleTheme">
+          <Sun v-if="themeMode === 'light'" :size="18" aria-hidden="true" />
+          <Moon v-else-if="themeMode === 'dark'" :size="18" aria-hidden="true" />
+          <Monitor v-else :size="18" aria-hidden="true" />
         </button>
 
         <button
@@ -110,10 +32,120 @@
           <Menu v-else :size="20" aria-hidden="true" />
         </button>
       </div>
-    </nav>
-    <main class="main-content">
-      <slot />
-    </main>
+    </header>
+
+    <div class="shell">
+
+      <nav
+        id="mobile-menu"
+        ref="mobileMenuEl"
+        class="nav-menu"
+        :class="{ open: mobileMenuOpen }"
+        @keydown.escape.prevent="closeMobileMenu(true)"
+      >
+        <div class="rail-brand">
+          <span class="monogram" aria-hidden="true">W</span>
+          <span class="rail-brand-text">
+            <span class="wordmark">Woe</span>
+            <span class="rail-caption">{{ $t('layout.brandCaption') }}</span>
+          </span>
+        </div>
+
+        <div class="nav-group">
+          <p class="nav-caption">{{ $t('layout.navWorkspace') }}</p>
+          <router-link to="/" class="nav-item" active-class="active" @click="mobileMenuOpen = false">
+            <LayoutDashboard :size="18" aria-hidden="true" />
+            <span class="nav-label">{{ $t('common.dashboard') }}</span>
+          </router-link>
+          <router-link to="/messages" class="nav-item" active-class="active" @click="mobileMenuOpen = false">
+            <Inbox :size="18" aria-hidden="true" />
+            <span class="nav-label">{{ $t('common.messages') }}</span>
+          </router-link>
+          <router-link to="/applications" class="nav-item" active-class="active" @click="mobileMenuOpen = false">
+            <AppWindow :size="18" aria-hidden="true" />
+            <span class="nav-label">{{ $t('common.applications') }}</span>
+          </router-link>
+          <router-link to="/clients" class="nav-item" active-class="active" @click="mobileMenuOpen = false">
+            <Smartphone :size="18" aria-hidden="true" />
+            <span class="nav-label">{{ $t('common.clients') }}</span>
+          </router-link>
+        </div>
+
+        <div class="nav-group">
+          <p class="nav-caption">{{ $t('layout.navSystem') }}</p>
+          <router-link to="/plugins" class="nav-item" active-class="active" @click="mobileMenuOpen = false">
+            <Puzzle :size="18" aria-hidden="true" />
+            <span class="nav-label">{{ $t('common.plugins') }}</span>
+          </router-link>
+          <router-link to="/users" class="nav-item" active-class="active" v-if="authStore.user?.admin" @click="mobileMenuOpen = false">
+            <Users :size="18" aria-hidden="true" />
+            <span class="nav-label">{{ $t('common.users') }}</span>
+          </router-link>
+          <router-link to="/settings" class="nav-item" active-class="active" @click="mobileMenuOpen = false">
+            <Settings :size="18" aria-hidden="true" />
+            <span class="nav-label">{{ $t('common.settings') }}</span>
+          </router-link>
+        </div>
+
+
+        <div class="mobile-extra">
+          <button
+            type="button"
+            class="lang-btn"
+            :title="$t('common.switchLanguage')"
+            @click="toggleLanguage"
+          >
+            {{ currentLocale === 'zh-CN' ? 'EN' : '中文' }}
+          </button>
+          <button v-if="authStore.user" type="button" class="mobile-profile" @click="showProfileModal = true">
+
+            <UserAvatar :user="authStore.user" size="small" />
+            <span>{{ authStore.user?.nickname || authStore.user?.name }}</span>
+          </button>
+          <button type="button" class="logout-btn" @click="logout">
+            <LogOut :size="16" aria-hidden="true" />
+            <span>{{ $t('common.logout') }}</span>
+          </button>
+        </div>
+
+
+        <div class="rail-footer">
+          <button v-if="authStore.user" type="button" class="user-chip" @click="showProfileModal = true">
+            <UserAvatar :user="authStore.user" size="small" />
+            <span class="user-chip-text">
+              <span class="user-chip-name">{{ authStore.user?.nickname || authStore.user?.name }}</span>
+              <span class="user-chip-role">{{ authStore.user?.admin ? $t('users.administrator') : $t('users.user') }}</span>
+            </span>
+          </button>
+          <div class="rail-tools">
+            <button type="button" class="theme-btn" :title="themeModeLabel" @click="toggleTheme">
+              <Sun v-if="themeMode === 'light'" :size="18" aria-hidden="true" />
+              <Moon v-else-if="themeMode === 'dark'" :size="18" aria-hidden="true" />
+              <Monitor v-else :size="18" aria-hidden="true" />
+            </button>
+
+            <button
+              type="button"
+              class="lang-btn"
+              :title="$t('common.switchLanguage')"
+              @click="toggleLanguage"
+            >
+              {{ currentLocale === 'zh-CN' ? 'EN' : '中文' }}
+            </button>
+            <button type="button" class="logout-btn" @click="logout">
+              <LogOut :size="16" aria-hidden="true" />
+              <span>{{ $t('common.logout') }}</span>
+            </button>
+          </div>
+        </div>
+      </nav>
+
+      <main class="main-content">
+        <div class="main-inner">
+          <slot />
+        </div>
+      </main>
+    </div>
 
     <EditProfileModal
       v-if="showProfileModal && authStore.user"
@@ -131,7 +163,21 @@ import { useThemeStore } from '@/stores/theme'
 import { useRouter, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useElevationIndicator } from '@/composables/useElevationIndicator'
-import { Menu, X } from '@lucide/vue'
+import {
+  AppWindow,
+  Inbox,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  Monitor,
+  Moon,
+  Puzzle,
+  Settings,
+  Smartphone,
+  Sun,
+  Users,
+  X
+} from '@lucide/vue'
 import UserAvatar from './UserAvatar.vue'
 import EditProfileModal from './EditProfileModal.vue'
 
@@ -228,7 +274,6 @@ const handleProfileUpdated = (user: any) => {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  transition: var(--theme-transition);
 }
 
 
@@ -237,7 +282,7 @@ const handleProfileUpdated = (user: any) => {
   inset: 0;
   z-index: 999;
   pointer-events: none;
-  border: 2px solid var(--color-warning);
+  border: 2px solid var(--tone-warning);
   box-shadow:
     inset 0 0 12px var(--color-elevated-glow),
     0 0 12px var(--color-elevated-glow);
@@ -262,247 +307,390 @@ const handleProfileUpdated = (user: any) => {
 }
 
 
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
-}
 
-.navbar {
+
+.brand {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: 0 2rem;
-  height: 60px;
-  background: var(--color-bg-primary);
-  border-bottom: 1px solid var(--color-border-primary);
-  box-shadow: var(--shadow-sm);
-  transition: var(--theme-transition);
+  gap: var(--space-3);
+  min-width: 0;
 }
 
-.nav-brand h1 {
-  color: var(--color-text-primary);
-  font-size: 1.5rem;
-  font-weight: bold;
+.monogram {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-sm);
+  background-color: var(--accent);
+  color: var(--on-accent);
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: 700;
+  line-height: 1;
 }
+
+.wordmark {
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: 600;
+  letter-spacing: var(--tracking-tight);
+  color: var(--ink-1);
+}
+
+
+.topbar {
+  display: none;
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.hamburger-btn {
+  display: none;
+}
+
+
+.shell {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
 
 .nav-menu {
+  position: fixed;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  z-index: var(--z-rail);
   display: flex;
-  gap: 1rem;
+  flex-direction: column;
+  gap: var(--space-5);
+  width: 264px;
+  padding: var(--space-5) var(--space-4);
+  overflow-y: auto;
+  background-color: var(--paper-rail);
+  border-right: 1px solid var(--line-1);
+}
+
+.rail-brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-1) var(--space-2);
+}
+
+.rail-brand-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.rail-caption {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+
+.nav-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.nav-caption {
+  margin: 0 0 var(--space-2);
+  padding: 0 var(--space-3);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--ink-3);
 }
 
 .nav-item {
-  padding: 0.5rem 1rem;
-  color: var(--color-text-tertiary);
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  color: var(--ink-2);
+  font-family: var(--font-display);
+  font-size: var(--text-sm);
+  font-weight: 500;
   text-decoration: none;
-  border-radius: 0.375rem;
   transition: var(--transition-interactive);
 }
 
 .nav-item:hover {
-  color: var(--color-text-primary);
-  background-color: var(--color-bg-hover);
+  background-color: var(--paper-hover);
+  color: var(--ink-1);
 }
 
 .nav-item.active {
-  color: var(--color-text-primary);
-  background-color: var(--color-bg-active);
+  background-color: var(--paper-surface);
+  color: var(--ink-1);
 }
 
-.nav-user {
+
+.nav-item.active::before {
+  content: '';
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  left: 0;
+  width: 3px;
+  border-radius: var(--radius-pill);
+  background-color: var(--accent);
+}
+
+.nav-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+
+.rail-footer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-top: auto;
+  padding-top: var(--space-4);
+  border-top: 1px dashed var(--line-2);
+}
+
+.user-chip {
   display: flex;
   align-items: center;
-  gap: 1rem;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-2);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background-color: transparent;
+  color: var(--ink-1);
+  text-align: left;
+  cursor: pointer;
+  transition: var(--transition-interactive);
+}
+
+.user-chip:hover {
+  background-color: var(--paper-hover);
+  border-color: var(--line-1);
+}
+
+.user-chip-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.user-chip-name {
+  overflow: hidden;
+  font-family: var(--font-display);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink-1);
+}
+
+.user-chip-role {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.rail-tools {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
 }
 
 
-.hamburger-btn,
+.theme-btn,
+.lang-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 34px;
+  height: 34px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-sm);
+  background-color: var(--paper-surface);
+  color: var(--ink-2);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  cursor: pointer;
+  transition: var(--transition-interactive);
+}
+
+.theme-btn:hover,
+.lang-btn:hover {
+  background-color: var(--paper-hover);
+  border-color: var(--line-3);
+  color: var(--ink-1);
+}
+
+.logout-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 34px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-sm);
+  background-color: transparent;
+  color: var(--tone-danger-text);
+  font-family: var(--font-display);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: var(--transition-interactive);
+}
+
+.logout-btn:hover {
+  background-color: var(--tone-danger-bg);
+  border-color: var(--tone-danger);
+}
+
+
 .mobile-extra {
   display: none;
 }
 
-.user-profile {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  cursor: pointer;
-  padding: 0.25rem 0.5rem;
-  border-radius: 0.375rem;
-  transition: background-color 0.2s;
-}
-
-.user-profile:hover {
-  background-color: var(--color-bg-hover);
-}
-
-.user-info {
-  color: var(--color-text-tertiary);
-  font-size: 0.875rem;
-}
-
-.logout-btn {
-  padding: 0.5rem 1rem;
-  background-color: var(--color-error);
-  color: var(--color-text-inverse);
-  border: none;
-  border-radius: 0.375rem;
-  cursor: pointer;
-  font-size: 0.875rem;
-  transition: background-color 0.2s;
-}
-
-.logout-btn:hover {
-  background-color: var(--color-error-hover);
-}
-
-
-.language-switcher,
-.theme-switcher {
-  display: flex;
-  align-items: center;
-}
-
-.lang-btn,
-.theme-btn {
-  padding: 0.5rem;
-  background-color: var(--color-bg-tertiary);
-  color: var(--color-text-primary);
-  border: 1px solid var(--color-border-primary);
-  border-radius: 0.375rem;
-  cursor: pointer;
-  font-size: 0.875rem;
-  transition: var(--transition-interactive);
-  white-space: nowrap;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 40px;
-}
-
-.lang-btn:hover,
-.theme-btn:hover {
-  background-color: var(--color-bg-hover);
-  border-color: var(--color-border-secondary);
-}
-
 
 .main-content {
-  --desk-dot: rgba(148, 163, 184, 0.22);
   flex: 1;
-  padding: 2rem;
-  background-color: var(--color-bg-secondary);
-  background-image: radial-gradient(var(--desk-dot) 1px, transparent 1px);
-  background-size: 18px 18px;
-  transition: var(--theme-transition);
+  min-width: 0;
+  margin-left: 264px;
+  padding: var(--space-8) var(--space-8) var(--space-12);
 }
 
-@media (max-width: 768px) {
-
-  .navbar {
-    flex-direction: row;
-    flex-wrap: wrap;
-    height: auto;
-    padding: 0.75rem 1rem;
-  }
+.main-inner {
+  max-width: var(--content-max);
+  margin: 0 auto;
+}
 
 
-  .nav-brand {
-    order: -2;
-  }
-
-  .nav-user {
-    order: -1;
-  }
-
-  .desktop-only {
-    display: none !important;
+@media (max-width: 1023px) {
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: var(--z-rail);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    background-color: var(--paper-rail);
+    border-bottom: 1px solid var(--line-1);
   }
 
   .hamburger-btn {
-    display: flex;
+    display: inline-flex;
     align-items: center;
     justify-content: center;
-    padding: 0.5rem;
-    background-color: var(--color-bg-tertiary);
-    color: var(--color-text-primary);
-    border: 1px solid var(--color-border-primary);
-    border-radius: 0.375rem;
+    min-width: 34px;
+    height: 34px;
+    padding: 0;
+    border: 1px solid var(--line-2);
+    border-radius: var(--radius-sm);
+    background-color: var(--paper-surface);
+    color: var(--ink-2);
     cursor: pointer;
     transition: var(--transition-interactive);
   }
 
   .hamburger-btn:hover {
-    background-color: var(--color-bg-hover);
-    border-color: var(--color-border-secondary);
+    background-color: var(--paper-hover);
+    border-color: var(--line-3);
+    color: var(--ink-1);
   }
 
-  .hamburger-btn:focus-visible {
-    outline: 2px solid var(--color-primary);
-    outline-offset: 2px;
-  }
 
   .nav-menu {
-    flex-basis: 100%;
-    flex-direction: column;
-    gap: 0.25rem;
-    margin-top: 0.75rem;
-    padding-top: 0.75rem;
-    border-top: 1px solid var(--color-border-primary);
+    position: static;
+    z-index: auto;
+    width: 100%;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4) var(--space-4);
+    overflow-y: visible;
+    border-right: 0;
+    border-bottom: 1px solid var(--line-1);
   }
 
   .nav-menu:not(.open) {
     display: none;
   }
 
+  .rail-brand,
+  .rail-footer {
+    display: none;
+  }
+
 
   .nav-item {
-    padding: 0.75rem 1rem;
+    padding: var(--space-3);
   }
 
   .mobile-extra {
     display: flex;
     flex-direction: column;
-    gap: 0.75rem;
-    margin-top: 0.5rem;
-    padding-top: 0.75rem;
-    border-top: 1px solid var(--color-border-primary);
+    gap: var(--space-2);
+    margin-top: var(--space-2);
+    padding-top: var(--space-3);
+    border-top: 1px dashed var(--line-2);
   }
-
 
   .mobile-profile {
     display: flex;
     align-items: center;
-    gap: 0.5rem;
-    padding: 0.5rem;
-    background: none;
-    border: none;
-    color: var(--color-text-primary);
-    font-size: 0.9375rem;
+    gap: var(--space-3);
+    padding: var(--space-2);
+    border: 0;
+    border-radius: var(--radius-sm);
+    background-color: transparent;
+    color: var(--ink-1);
+    font-family: var(--font-display);
+    font-size: var(--text-sm);
+    text-align: left;
     cursor: pointer;
-    border-radius: 0.375rem;
     transition: var(--transition-interactive);
   }
 
   .mobile-profile:hover {
-    background-color: var(--color-bg-hover);
+    background-color: var(--paper-hover);
   }
 
+  .mobile-extra .lang-btn,
   .mobile-extra .logout-btn {
     width: 100%;
   }
 
   .main-content {
-    padding: 1rem;
+    margin-left: 0;
+    padding: var(--space-5) var(--space-4) var(--space-10);
   }
-}
-
-:global([data-theme="dark"] .main-content) {
-  --desk-dot: rgba(94, 182, 208, 0.055);
 }
 </style>

@@ -39,6 +39,7 @@ export default {
     themeDark: 'Dark',
     themeAuto: 'System',
     unknown: 'Unknown',
+    none: 'None',
     never: 'Never',
     database: 'Database',
     version: 'Version',
@@ -74,6 +75,11 @@ export default {
       typeInfo: 'Info'
     }
   },
+  layout: {
+    brandCaption: 'NOTIFICATION DESK',
+    navWorkspace: 'Workspace',
+    navSystem: 'System'
+  },
   login: {
     title: 'Woe',
     selfHosted: 'Self-hosted',
@@ -91,6 +97,8 @@ export default {
   setup: {
     title: 'System Initialization',
     subtitle: 'Set up admin account',
+    eyebrow: 'FIRST RUN · ADMIN ACCOUNT',
+    stamp: 'INIT',
     adminUser: 'Admin Username',
     adminPassword: 'Admin Password',
     confirmPassword: 'Confirm Password',
@@ -137,6 +145,8 @@ export default {
     strengthStrong: 'Strong'
   },
   dashboard: {
+    eyebrow: 'DISPATCH DESK',
+    subtitle: 'Live readout of dispatched messages, registered applications and server health.',
     stats: {
       serverStatus: 'Server Status'
     },
@@ -156,6 +166,10 @@ export default {
     lastConnected: 'Last connected: {time}'
   },
   messages: {
+    eyebrow: 'DISPATCH LOG',
+    subtitle: 'Every notification your applications have dispatched, newest first.',
+    activeFilters: 'Active filters',
+    removeFilterNamed: 'Remove filter {label}',
     searchPlaceholder: 'Search messages...',
     clearSearch: 'Clear search',
     resetFilters: 'Reset Filters',
@@ -170,9 +184,12 @@ export default {
     deleteMultipleSuccess: 'Deleted {count} message(s) successfully',
     deleteMultipleError: 'Failed to delete messages',
     selectAll: 'Select All',
+    selectMessage: 'Select this message',
     deleteMessage: 'Delete message',
     loadMore: 'Load More',
     noMoreMessages: 'No more messages',
+    noSearchResults: 'No matching messages',
+    noSearchResultsDescription: 'No messages match the current filters or search. Try loosening the conditions.',
     editorLoadFailed: 'Editor load failed',
     loadApplicationsFailed: 'Failed to load applications',
     fetchError: 'Failed to fetch messages',
@@ -181,6 +198,7 @@ export default {
     loadingMessages: 'Loading messages...',
     emptyDescription: 'Messages will appear here when applications send notifications.'
     , sendNotification: 'Send Notification'
+    , sendEyebrow: 'New Notification'
     , send: 'Send'
     , sentSuccessfully: 'Notification sent'
     , sendFailed: 'Failed to send'
@@ -208,6 +226,7 @@ export default {
     copied: 'Copied',
     codeFormat: 'Format',
     codeCopyError: 'Failed to copy code',
+    copyMessageError: 'Failed to copy message content',
     previewRender: 'Render view',
     backToEdit: 'Back to edit',
     filterTags: 'Filter Tags',
@@ -221,6 +240,8 @@ export default {
     enableNotifications: 'Enable Notifications',
     messageDetail: 'Message Details',
     messageDate: 'Date',
+    messageId: 'ID',
+    copyMessage: 'Copy message',
     extrasData: 'Extended Data',
     tags: 'Tags',
     noTitle: '(No Title)',
@@ -229,6 +250,13 @@ export default {
   },
   applications: {
     add: 'Add Application',
+    eyebrow: 'CHANNEL REGISTRY',
+    subtitle: 'Each application is a dispatch channel with its own token for sending messages.',
+    emptyEyebrow: 'EMPTY REGISTRY',
+    metaId: 'ID',
+    metaToken: 'Token',
+    tokenCached: 'Local copy',
+    tokenUnavailable: 'No local copy',
     noApplications: 'No applications',
     emptyDescription: 'Create your first application to get a token for sending messages.',
     loadError: 'Failed to load applications',
@@ -257,6 +285,15 @@ export default {
   },
   clients: {
     add: 'Add Client',
+    eyebrow: 'ACCESS REGISTRY',
+    subtitle: 'Each client is an access credential that consumes messages on a device or browser.',
+    emptyEyebrow: 'EMPTY REGISTRY',
+    metaId: 'ID',
+    metaCreated: 'Registered',
+    noDeviceModel: 'No device model reported',
+    createEyebrow: 'NEW CREDENTIAL',
+    createdEyebrow: 'CREDENTIAL CREATED',
+    editEyebrow: 'EDIT CREDENTIAL',
     name: 'Client Name',
     noClients: 'No clients',
     emptyDescription: 'Clients appear here once devices register to receive notifications.',
@@ -280,9 +317,6 @@ export default {
     update: 'Update',
     updating: 'Updating...',
     updateError: 'Failed to update client: {error}',
-
-    platform: 'Platform',
-    deviceModel: 'Device Model',
     tokenStatus: 'Token Status',
     elevatedUntil: 'Elevated Until',
     unknown: 'Unknown',
@@ -303,6 +337,16 @@ export default {
   },
   users: {
     add: 'Add User',
+    eyebrow: 'USER ROSTER',
+    subtitle: 'Manage accounts, per-user plugin instances and plugin permissions.',
+    emptyEyebrow: 'EMPTY ROSTER',
+    metaId: 'ID',
+    sectionBasic: 'Account',
+    sectionDanger: 'Danger Zone',
+    dangerDescription: 'Deleting this user removes the account together with its applications, clients and plugin instances.',
+    permissionsHint: 'Grant this user access to plugin modules.',
+    createEyebrow: 'NEW ACCOUNT',
+    editEyebrow: 'EDIT ACCOUNT',
     noUsers: 'No users',
     emptyDescription: 'Create user accounts to manage access.',
     loadError: 'Failed to load users',
@@ -362,6 +406,7 @@ export default {
   },
   editApplication: {
     title: 'Edit Application',
+    eyebrow: 'EDIT CHANNEL',
     name: 'Name',
     description: 'Description',
     defaultPriority: 'Default Priority',
@@ -374,6 +419,7 @@ export default {
   },
   createApplication: {
     title: 'Create Application',
+    eyebrow: 'NEW CHANNEL',
     name: 'Name',
     description: 'Description',
     defaultPriority: 'Default Priority',
@@ -388,6 +434,7 @@ export default {
 
 
     createdTitle: 'Application Created',
+    createdEyebrow: 'CHANNEL CREATED',
     tokenLabel: 'Application Token',
     tokenHint: 'Copy and store this token now. The server returns the full new token only on creation or regeneration; a copy saved in this browser can be shown again after validation.',
     copyToken: 'Copy Token',
@@ -397,17 +444,24 @@ export default {
   },
   applicationDetail: {
     loading: 'Loading application details...',
+    eyebrow: 'CHANNEL DOSSIER',
+    backToApplications: 'Back to applications',
     errorTitle: 'Error loading application',
     retry: 'Retry',
+    basicTitle: 'Channel',
+    basicDescription: 'Identity, icon and default dispatch priority of this application.',
     noDescription: 'No description',
-    appId: 'Application ID:',
-    defaultPriority: 'Default Priority:',
-    lastUsed: 'Last Used:',
-    internal: 'Internal:',
+    appId: 'Application ID',
+    defaultPriority: 'Default Priority',
+    lastUsed: 'Last Used',
+    internal: 'Internal',
     editApplication: 'Edit',
     deleteApplication: 'Delete',
+    dangerTitle: 'Danger Zone',
+    dangerDescription: 'Deleting this application removes the channel and permanently invalidates its token.',
     tokenTitle: 'Application Token',
     tokenDescription: 'Use this token to send messages to this application via the REST API.',
+    tokenOnceHint: 'The server returns the full token only on creation or regeneration. A copy saved in this browser is shown again after validation.',
     regenerateToken: 'Regenerate Token',
     regenerateWarning: 'Are you sure you want to regenerate the token? The old token will be invalidated immediately and all consumers must update to the new one.',
     regenerated: 'Token regenerated. Copy and store it now.',
@@ -455,12 +509,9 @@ export default {
     enable: 'Enable',
     disable: 'Disable',
     loadingPlugins: 'Loading plugins...',
-    emptyHintAdmin: 'Plugins are assigned per user from the Users page by the administrator (including yourself). Return here to configure them.',
-    emptyHintUser: 'You do not have any plugins yet. Ask your administrator to add one for you from the Users page.',
-    addInUsers: 'Add Plugins in Users',
+    emptyHintAdmin: 'Load a plugin instance for this account from the installed modules; configure and toggle it here. You can also add instances for other users from the Users page.',
+    emptyHintUser: 'You do not have any plugins yet. Ask your administrator to add one for you.',
     license: 'License',
-    website: 'Website',
-    capabilities: 'Capabilities',
     viewDetails: 'View Details',
     enabledSuccess: 'Plugin "{name}" enabled successfully',
     disabledSuccess: 'Plugin "{name}" disabled successfully',
@@ -489,7 +540,21 @@ export default {
     configPlaceholder: 'Enter YAML configuration...',
     updateSucceeded: 'Plugin updated successfully',
     updateError: 'Failed to update plugin',
-    unavailable: 'Module unavailable'
+    unavailable: 'Module unavailable',
+    eyebrow: 'MODULE REGISTRY',
+    subtitle: 'Loadable dispatch and display extensions instantiated for your account.',
+    emptyEyebrow: 'EMPTY REGISTRY',
+    noAuthor: 'Unknown author',
+    metaId: 'ID',
+    metaModule: 'MODULE',
+    metaCapabilities: 'CAPABILITIES',
+    metaLicense: 'LICENSE',
+    createEyebrow: 'NEW MODULE',
+    editEyebrow: 'EDIT MODULE',
+    nameRequired: 'Plugin name is required',
+    noAvailableTypes: 'No plugin modules are available.',
+    iconHint: 'Upload an image to replace the module badge.',
+    configHint: 'Per-user YAML; secret fields are masked on read and encrypted on save.'
   },
   pluginDetail: {
     loadingDetails: 'Loading plugin details...',
@@ -516,9 +581,22 @@ export default {
     configReloadFailed: 'Saved, but failed to reload the masked configuration',
     configInvalid: 'Invalid configuration; please check the fields',
     configConflict: 'The saved secret cannot be reused; please re-enter it and save again',
-    configUnavailable: 'Secret storage is temporarily unavailable; please retry later'
+    configUnavailable: 'Secret storage is temporarily unavailable; please retry later',
+    eyebrow: 'MODULE DOSSIER',
+    rename: 'Rename',
+    backToPlugins: 'Back to plugins',
+    basicTitle: 'Module',
+    basicDescription: 'Identity, badge and manifest readings of this plugin instance.',
+    metaId: 'ID',
+    configDescription: 'Per-user YAML; secret fields are masked on read and encrypted on save.',
+    logsDescription: 'Most recent executions recorded for this instance.',
+    dangerTitle: 'Danger Zone',
+    dangerDescription: 'Deleting this instance removes its configuration and execution history.',
+    deleteInstance: 'Delete Instance',
+    errorTitle: 'Error loading plugin'
   },
   notificationSettings: {
+    eyebrow: 'BROWSER CHANNEL',
     title: 'Notification Settings',
     description: 'Manage browser notification preferences',
     notSupported: 'Your browser does not support desktop notifications',
@@ -557,6 +635,7 @@ export default {
     testFailed: 'Failed to send test notification, please check your settings'
   },
   settings: {
+    eyebrow: 'PREFERENCES',
     title: 'Settings',
     description: 'Manage your account and application settings',
     notifications: 'Notifications',

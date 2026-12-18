@@ -32,29 +32,33 @@ withDefaults(defineProps<Props>(), {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 0.75rem;
+  gap: var(--space-3);
 }
 
 .size-small {
-  --spinner-size: 20px;
+  --spinner-size: 18px;
+  --spinner-stroke: 2px;
 }
 
 .size-medium {
-  --spinner-size: 32px;
+  --spinner-size: 28px;
+  --spinner-stroke: 3px;
 }
 
 .size-large {
-  --spinner-size: 48px;
+  --spinner-size: 44px;
+  --spinner-stroke: 3px;
 }
+
 
 
 .spinner-circle {
   width: var(--spinner-size);
   height: var(--spinner-size);
-  border: 3px solid var(--color-primary-light);
+  border: var(--spinner-stroke, 3px) solid var(--color-primary-light);
   border-radius: 50%;
   border-top-color: var(--color-primary);
-  animation: spin 1s ease-in-out infinite;
+  animation: spin 0.9s linear infinite;
 }
 
 @keyframes spin {
@@ -64,7 +68,8 @@ withDefaults(defineProps<Props>(), {
 
 .spinner-dots {
   display: flex;
-  gap: 0.25rem;
+  align-items: center;
+  gap: calc(var(--spinner-size) / 8);
 }
 
 .dot {
@@ -73,6 +78,11 @@ withDefaults(defineProps<Props>(), {
   background-color: var(--color-primary);
   border-radius: 50%;
   animation: bounce 1.4s ease-in-out infinite both;
+}
+
+
+.btn-spinner .dot {
+  background-color: currentColor;
 }
 
 .dot:nth-child(1) { animation-delay: -0.32s; }
@@ -107,9 +117,12 @@ withDefaults(defineProps<Props>(), {
   }
 }
 
+
 .spinner-text {
-  font-size: 0.875rem;
-  color: var(--color-text-tertiary);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  line-height: var(--leading-normal);
+  color: var(--ink-3);
   text-align: center;
 }
 </style>

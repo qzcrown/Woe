@@ -14,25 +14,25 @@
     </div>
 
 
-    <div class="upload-overlay" @click="triggerUpload">
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-        <polyline points="17 8 12 3 7 8"></polyline>
-        <line x1="12" y1="3" x2="12" y2="15"></line>
-      </svg>
-    </div>
+    <button
+      type="button"
+      class="upload-overlay"
+      :aria-label="t('common.upload')"
+      @click="triggerUpload"
+    >
+      <Upload :size="20" aria-hidden="true" />
+    </button>
 
 
     <button
       v-if="user.avatar && !imageError"
+      type="button"
       @click="handleDelete"
       class="delete-button"
       :title="t('common.deleteAvatar')"
+      :aria-label="t('common.deleteAvatar')"
     >
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-        <line x1="18" y1="6" x2="6" y2="18"></line>
-        <line x1="6" y1="6" x2="18" y2="18"></line>
-      </svg>
+      <X :size="12" aria-hidden="true" />
     </button>
 
     <input
@@ -48,6 +48,7 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { Upload, X } from '@lucide/vue'
 import type { User } from '@/types'
 import { useConfirmDialog } from '@/composables/useConfirmDialog'
 import { useAlert } from '@/composables/useAlert'
@@ -146,15 +147,18 @@ const handleDelete = async () => {
 </script>
 
 <style scoped>
+
 .editable-avatar {
   position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 50%;
   overflow: hidden;
-  background: linear-gradient(135deg, #155e75 0%, #0f3d4c 100%);
-  color: var(--color-text-inverse);
+  border: 1px solid var(--line-1);
+  border-radius: var(--radius-pill);
+  background-color: var(--accent-soft);
+  color: var(--accent-strong);
+  font-family: var(--font-display);
   font-weight: 600;
   transition: var(--transition-interactive);
 }
@@ -162,19 +166,19 @@ const handleDelete = async () => {
 .size-small {
   width: 32px;
   height: 32px;
-  font-size: 14px;
+  font-size: var(--text-sm);
 }
 
 .size-medium {
   width: 48px;
   height: 48px;
-  font-size: 20px;
+  font-size: var(--text-xl);
 }
 
 .size-large {
   width: 96px;
   height: 96px;
-  font-size: 32px;
+  font-size: var(--text-3xl);
 }
 
 .avatar-image {
@@ -199,53 +203,64 @@ const handleDelete = async () => {
 }
 
 .has-image {
-  background-color: transparent;
+  background-color: var(--paper-surface);
 }
 
 
 .upload-overlay {
   position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background-color: var(--color-overlay);
+  inset: 0;
   display: flex;
   align-items: center;
   justify-content: center;
+  border: none;
+  background-color: var(--color-overlay);
+
+  color: var(--on-overlay);
   opacity: 0;
-  transition: opacity 0.2s;
   cursor: pointer;
-  color: var(--color-text-inverse);
+  transition: opacity 0.2s;
 }
 
-.editable-avatar:hover .upload-overlay {
+.editable-avatar:hover .upload-overlay,
+.upload-overlay:focus-visible {
   opacity: 1;
+}
+
+
+@media (hover: none) {
+  .upload-overlay {
+    opacity: 0.85;
+  }
+
+  .delete-button {
+    opacity: 1;
+  }
 }
 
 
 .delete-button {
   position: absolute;
-  top: 4px;
-  right: 4px;
-  width: 24px;
-  height: 24px;
-  background-color: var(--color-error);
-  color: var(--color-text-inverse);
-  border: none;
-  border-radius: 50%;
+  top: var(--space-1);
+  right: var(--space-1);
+  z-index: 3;
   display: flex;
   align-items: center;
   justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 1px solid var(--paper-surface);
+  border-radius: var(--radius-pill);
+  background-color: var(--tone-danger);
+  color: var(--color-text-inverse);
   cursor: pointer;
   opacity: 0;
   transition: opacity 0.2s, background-color 0.2s;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
-  padding: 0;
-  z-index: 3;
 }
 
-.editable-avatar:hover .delete-button {
+.editable-avatar:hover .delete-button,
+.delete-button:focus-visible {
   opacity: 1;
 }
 

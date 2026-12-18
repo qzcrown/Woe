@@ -1,43 +1,49 @@
 <template>
   <BaseModal max-width="640px" @close="emitClose">
     <template #title>
-      <h2 class="modal-title">{{ $t('messages.messageDetail') }}</h2>
+      <div class="slip-heading">
+        <p class="ds-eyebrow">{{ $t('messages.messageDetail') }}</p>
+        <h2 class="modal-title">{{ message.title || $t('messages.noTitle') }}</h2>
+      </div>
     </template>
 
 
     <div class="detail-header">
-      <h3 class="message-title-display" :class="{ 'no-title': !message.title }">
-        {{ message.title || $t('messages.noTitle') }}
-      </h3>
       <span class="message-priority" :class="`priority-${getPriorityLevel(message.priority ?? 1)}`">
         {{ getPriorityLabel(message.priority, t) }}
       </span>
+      <dl class="detail-meta">
+        <div class="detail-meta-item">
+          <dt>{{ $t('messages.application') }}</dt>
+          <dd>
+            <span v-if="loadingApp">{{ $t('common.loading') }}...</span>
+            <span v-else-if="application">{{ application.name }}</span>
+            <span v-else class="app-not-found">{{ $t('messages.applicationNotFound') }}</span>
+          </dd>
+        </div>
+        <div class="detail-meta-item">
+          <dt>{{ $t('messages.messageId') }}</dt>
+          <dd>{{ message.id }}</dd>
+        </div>
+        <div class="detail-meta-item">
+          <dt>{{ $t('messages.messageDate') }}</dt>
+          <dd>{{ formatDateTime(message.date) }}</dd>
+        </div>
+      </dl>
     </div>
+
+    <hr class="ds-perforation" />
 
 
     <MessageContent class="message-content-display" :content="message.message" />
 
 
-    <div class="detail-group">
-      <div class="detail-row">
-        <span class="detail-label">{{ $t('messages.application') }}</span>
-        <span class="detail-value">
-          <span v-if="loadingApp">{{ $t('common.loading') }}...</span>
-          <span v-else-if="application">{{ application.name }}</span>
-          <span v-else class="app-not-found">{{ $t('messages.applicationNotFound') }}</span>
-        </span>
-      </div>
-      <div class="detail-row">
-        <span class="detail-label">{{ $t('messages.messageDate') }}</span>
-        <span class="detail-value">{{ formatDateTime(message.date) }}</span>
-      </div>
-    </div>
-
-
     <div v-if="tags.length" class="message-tags-section">
       <h4 class="extras-title">{{ $t('messages.tags') }}</h4>
       <div class="message-tags-list">
-        <span v-for="tag in tags" :key="tag" class="tag-chip">{{ tag }}</span>
+        <UiBadge v-for="tag in tags" :key="tag" class="tag-chip" mono>
+          {{ tag }}
+        </UiBadge>
       </div>
     </div>
 
@@ -66,9 +72,13 @@
     </div>
 
     <template #footer>
-      <button class="delete-btn" :disabled="deleting" @click="handleDelete">
+      <UiButton variant="secondary" @click="handleCopy">
+        <Copy :size="14" aria-hidden="true" />
+        <span>{{ $t('messages.copyMessage') }}</span>
+      </UiButton>
+      <UiButton variant="danger" :disabled="deleting" @click="handleDelete">
         {{ deleting ? $t('common.loading') : $t('common.delete') }}
-      </button>
+      </UiButton>
     </template>
   </BaseModal>
 </template>
@@ -77,8 +87,11 @@
 import { getPriorityLevel, getPriorityLabel } from '@/utils/priority'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { Copy } from '@lucide/vue'
 import BaseModal from '@/components/BaseModal.vue'
 import MessageContent from '@/components/MessageContent.vue'
+import UiBadge from '@/components/ui/UiBadge.vue'
+import UiButton from '@/components/ui/UiButton.vue'
 import { useMessagesStore } from '@/stores/messages'
 import { useAuthStore } from '@/stores/auth'
 import { useConfirmDialog } from '@/composables/useConfirmDialog'
@@ -176,6 +189,18 @@ const handleUpdateTags = (payload: { messageId: number; tags: string[] }) => {
   emit('tags-updated', { id: payload.messageId, tags: payload.tags })
 }
 
+
+const handleCopy = async () => {
+  try {
+    const clipboard = navigator.clipboard
+    if (!clipboard?.writeText) throw new Error('clipboard API unavailable')
+    await clipboard.writeText(props.message.message)
+    showSuccess(t('messages.copied'))
+  } catch (error) {
+    showError(error as ApiError, t('messages.copyMessageError'))
+  }
+}
+
 const handleDelete = async () => {
   const confirmed = await confirmDialog({
     title: t('common.confirmDialog.title'),
@@ -212,40 +237,35 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
+.slip-heading {
+  min-width: 0;
+}
+
 .modal-title {
-  font-size: 1.25rem;
+  margin: 0;
+  font-size: var(--text-xl);
   font-weight: 600;
-  color: var(--color-text-primary);
+  line-height: var(--leading-snug);
+  letter-spacing: var(--tracking-tight);
+  color: var(--ink-1);
+  word-break: break-word;
 }
 
 .detail-header {
   display: flex;
+  flex-direction: column;
   align-items: flex-start;
-  justify-content: space-between;
-  gap: 1rem;
-  margin-bottom: 1rem;
-}
-
-.message-title-display {
-  font-size: 1.25rem;
-  font-weight: 700;
-  color: var(--color-text-primary);
-  margin: 0;
-  word-break: break-word;
-  flex: 1;
-}
-
-.message-title-display.no-title {
-  color: var(--color-text-tertiary);
-  font-style: italic;
+  gap: var(--space-3);
 }
 
 .message-priority {
   display: inline-block;
-  padding: 0.25rem 0.75rem;
-  border-radius: 9999px;
-  font-size: 0.75rem;
+  padding: 2px var(--space-3);
+  border-radius: var(--radius-pill);
+  font-family: var(--font-display);
+  font-size: var(--text-xs);
   font-weight: 500;
+  line-height: 1.4;
   white-space: nowrap;
   flex-shrink: 0;
 }
@@ -255,151 +275,131 @@ onUnmounted(() => {
 .priority-2 { background: var(--color-priority-high-bg); color: var(--color-priority-high-text); }
 .priority-3 { background: var(--color-priority-emergency-bg); color: var(--color-priority-emergency-text); }
 
-.message-content-display {
-  background-color: var(--color-bg-tertiary);
-  padding: 1rem;
-  border-radius: 0.5rem;
-  white-space: pre-wrap;
-  word-break: break-word;
-  color: var(--color-text-primary);
-  line-height: 1.6;
-  font-size: 0.9375rem;
-  margin-bottom: 1.25rem;
-  max-height: 300px;
-  overflow-y: auto;
-  border: 1px solid var(--color-border-secondary);
+
+.detail-meta {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: var(--space-3);
+  width: 100%;
+  margin: 0;
 }
 
+.detail-meta-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.detail-meta dt {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.detail-meta dd {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--text-xs);
+  color: var(--ink-1);
+  word-break: break-word;
+}
+
+
+.app-not-found {
+  color: var(--ink-3);
+  font-style: italic;
+}
+
+
+.message-content-display {
+  background-color: var(--paper-sunken);
+  padding: var(--space-4);
+  border-radius: var(--radius-sm);
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: var(--ink-1);
+  line-height: var(--leading-relaxed);
+  font-size: var(--text-sm);
+  margin-bottom: var(--space-4);
+  max-height: 320px;
+  overflow-y: auto;
+  border: 1px solid var(--line-1);
+}
 
 .message-content-display::-webkit-scrollbar {
   width: 6px;
 }
 
 .message-content-display::-webkit-scrollbar-track {
-  background: var(--color-bg-tertiary);
-  border-radius: 3px;
+  background: transparent;
 }
 
 .message-content-display::-webkit-scrollbar-thumb {
-  background: var(--color-border-secondary);
-  border-radius: 3px;
+  background: var(--line-2);
+  border-radius: var(--radius-pill);
 }
 
 .message-content-display::-webkit-scrollbar-thumb:hover {
-  background: var(--color-text-muted);
-}
-
-.detail-group {
-  margin-bottom: 1rem;
-}
-
-.detail-row {
-  display: flex;
-  padding: 0.5rem 0;
-  border-bottom: 1px solid var(--color-border-primary);
-}
-
-.detail-row:last-child {
-  border-bottom: none;
-}
-
-.detail-label {
-  font-weight: 600;
-  color: var(--color-text-secondary);
-  min-width: 100px;
-  flex-shrink: 0;
-  font-size: 0.875rem;
-}
-
-.detail-value {
-  color: var(--color-text-primary);
-  word-break: break-word;
-  font-size: 0.875rem;
-}
-
-
-.app-not-found {
-  color: var(--color-text-muted);
-  font-style: italic;
-}
-
-.extras-section {
-  margin-top: 0.25rem;
-  padding-top: 1rem;
-  border-top: 1px solid var(--color-border-primary);
+  background: var(--line-3);
 }
 
 .message-tags-section {
-  margin-bottom: 1rem;
-  padding-top: 1rem;
-  border-top: 1px solid var(--color-border-primary);
+  margin-bottom: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: 1px dashed var(--line-2);
 }
 
 .message-tags-list {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: var(--space-2);
 }
 
-.tag-chip {
-  display: inline-block;
-  padding: 0.25rem 0.625rem;
-  border-radius: 9999px;
-  background: var(--color-bg-hover);
-  color: var(--color-text-secondary);
-  font-size: 0.75rem;
-  font-weight: 500;
+.message-plugin-actions {
+  margin-bottom: var(--space-4);
+}
+
+.extras-section {
+  margin-top: var(--space-1);
+  padding-top: var(--space-4);
+  border-top: 1px dashed var(--line-2);
 }
 
 .extras-title {
-  font-size: 0.9375rem;
+  margin: 0 0 var(--space-3);
+  font-size: var(--text-sm);
   font-weight: 600;
-  color: var(--color-text-primary);
-  margin: 0 0 0.75rem 0;
+  color: var(--ink-1);
 }
 
 .extras-item {
   display: flex;
   align-items: baseline;
-  gap: 0.4rem;
-  margin-bottom: 0.5rem;
-  padding: 0.625rem 0.75rem;
-  background-color: var(--color-bg-hover);
-  border-radius: 0.375rem;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  background-color: var(--paper-sunken);
+  border-radius: var(--radius-sm);
 }
 
 .extras-key {
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
   font-weight: 600;
-  color: var(--color-text-secondary);
-  font-size: 0.8125rem;
   white-space: nowrap;
+  color: var(--ink-2);
 }
 
 .extras-value {
-  color: var(--color-text-primary);
-  font-family: 'Courier New', Courier, monospace;
-  font-size: 0.8125rem;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
   white-space: pre-wrap;
   word-break: break-all;
-}
-
-.delete-btn {
-  padding: 0.5rem 1rem;
-  background-color: var(--color-error);
-  color: var(--color-text-inverse);
-  border: none;
-  border-radius: 0.375rem;
-  cursor: pointer;
-  font-weight: 500;
-  transition: var(--transition-interactive);
-}
-
-.delete-btn:hover:not(:disabled) {
-  background-color: var(--color-error-hover);
-}
-
-.delete-btn:disabled {
-  opacity: 0.7;
-  cursor: not-allowed;
+  color: var(--ink-1);
 }
 </style>

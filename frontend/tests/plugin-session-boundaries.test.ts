@@ -139,7 +139,8 @@ it.each(['session', 'route'])('never displays a late initial config after a %s s
   }
   const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/plugin/:id', component: PluginDetail }] })
   await router.push('/plugin/9'); await router.isReady()
-  const wrapper = mount(PluginDetail, { ...options, global: { ...options.global, plugins: [i18n, router] } })
+  const provider = defineComponent({ setup() { useConfirmDialogProvider(); return () => h(PluginDetail) } })
+  const wrapper = mount(provider, { ...options, global: { ...options.global, plugins: [i18n, router] } })
   wrappers.push(wrapper); await flushPromises()
   expect(started).toBe(true)
   if (mode === 'session') authService.setToken('client', 'session-b')

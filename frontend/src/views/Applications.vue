@@ -1,73 +1,122 @@
 <template>
   <Layout>
     <div class="applications">
-      <div class="page-header">
-        <h1 class="page-title">{{ $t('common.applications') }}</h1>
-        <button type="button" @click="showCreateModal = true" class="create-btn">{{ $t('applications.add') }}</button>
-      </div>
+      <UiPageHeader
+        :eyebrow="$t('applications.eyebrow')"
+        :title="$t('common.applications')"
+        :subtitle="$t('applications.subtitle')"
+      >
+        <template #meta>
+          <span>{{ visibleApplications.length }} / {{ applications.length }}</span>
+        </template>
+        <template #actions>
+          <UiButton class="create-btn" variant="accent" @click="showCreateModal = true">
+            <Plus :size="14" aria-hidden="true" />
+            <span>{{ $t('applications.add') }}</span>
+          </UiButton>
+        </template>
+      </UiPageHeader>
 
       <div v-if="loading" class="loading-container">
         <LoadingSpinner :text="$t('applications.loadingApplications')" />
       </div>
 
-      <div v-else-if="listError" class="error-message">{{ listError }}</div>
+      <p v-else-if="listError" class="banner banner-danger" role="alert">{{ listError }}</p>
 
       <div v-else class="applications-grid">
-        <div
+
+        <article
           v-for="app in visibleApplications"
           :key="app.id"
-          class="app-card"
+          class="card card-ticket app-card"
+          :class="`card-stripe-${stripeTone(app.defaultPriority)}`"
         >
-          <div class="app-clickable-area" @click="navigateToDetail(app.id)">
-            <div class="app-header">
-              <div class="app-icon-container" @click.stop>
-                <ApplicationIcon
-                  :name="app.name"
-                  :image="app.image"
-                  :show-upload-overlay="true"
-                  :show-delete-button="true"
-                  @upload="(file) => uploadIcon(app.id, file)"
-                  @delete="() => deleteIcon(app.id)"
-                />
+          <header class="card-header app-card-head">
+            <div class="app-icon-container" @click.stop>
+              <ApplicationIcon
+                :name="app.name"
+                :image="app.image"
+                :show-upload-overlay="true"
+                :show-delete-button="true"
+                @upload="(file) => uploadIcon(app.id, file)"
+                @delete="() => deleteIcon(app.id)"
+              />
+            </div>
+            <div
+              class="card-header-text app-card-text"
+              tabindex="0"
+              role="link"
+              @click="navigateToDetail(app.id)"
+              @keydown.enter.prevent="navigateToDetail(app.id)"
+              @keydown.space.prevent="navigateToDetail(app.id)"
+            >
+              <h3 class="card-title">{{ app.name }}</h3>
+              <p class="card-subtitle app-description">{{ app.description || $t('applications.noDescription') }}</p>
+            </div>
+          </header>
+
+
+
+
+
+          <div
+            class="card-body app-card-meta"
+            tabindex="0"
+            role="link"
+            @click="navigateToDetail(app.id)"
+            @keydown.enter.prevent="navigateToDetail(app.id)"
+            @keydown.space.prevent="navigateToDetail(app.id)"
+          >
+            <dl class="meta-list">
+              <div class="meta-item">
+                <dt>{{ $t('applications.metaId') }}</dt>
+                <dd>{{ app.id }}</dd>
               </div>
-              <div class="app-title-container">
-                <h3>{{ app.name }}</h3>
-                <span class="app-priority" :class="`priority-${getPriorityLevel(app.defaultPriority ?? 0)}`">
-                  {{ $t('common.priority') }} {{ app.defaultPriority }}
-                </span>
+              <div class="meta-item">
+                <dt>{{ $t('common.priority') }}</dt>
+                <dd>
+                  <span class="app-priority" :class="`priority-${getPriorityLevel(app.defaultPriority ?? 0)}`">
+                    {{ getPriorityLabel(app.defaultPriority ?? 0, t) }}
+                  </span>
+                </dd>
               </div>
-            </div>
-
-
-
-            <div class="app-intro">
-              <p class="app-description">{{ app.description || $t('applications.noDescription') }}</p>
-            </div>
-            <div class="app-info">
-              <p class="app-last-ping">{{ $t('applications.lastPing') }}: {{ formatDate(app.lastUsed || '') || $t('common.never') }}</p>
-            </div>
+              <div class="meta-item">
+                <dt>{{ $t('applications.lastPing') }}</dt>
+                <dd>{{ formatDate(app.lastUsed || '') || $t('common.never') }}</dd>
+              </div>
+              <div class="meta-item">
+                <dt>{{ $t('applications.metaToken') }}</dt>
+                <dd>
+                  <UiBadge :tone="hasLocalToken(app.id) ? 'success' : 'neutral'" mono dot>
+                    {{ hasLocalToken(app.id) ? $t('applications.tokenCached') : $t('applications.tokenUnavailable') }}
+                  </UiBadge>
+                </dd>
+              </div>
+            </dl>
           </div>
-          <div class="app-actions">
-            <button type="button" class="edit-btn" @click="editApplication(app)">
+
+          <footer class="card-footer app-actions">
+            <UiButton class="edit-btn" variant="secondary" size="sm" @click="editApplication(app)">
               <Pencil :size="14" aria-hidden="true" />
               <span>{{ $t('common.edit') }}</span>
-            </button>
-            <button type="button" class="delete-btn" @click="deleteApplication(app.id)">
-              <Trash2 :size="14" aria-hidden="true" />
-              <span>{{ $t('common.delete') }}</span>
-            </button>
-            <button
-              type="button"
+            </UiButton>
+            <UiButton
               class="regenerate-btn"
+              variant="secondary"
+              size="sm"
               :disabled="isRegenerating()"
               :title="t('applications.regenerateToken')"
               @click="confirmRegenerateToken(app)"
             >
               <RefreshCw :size="14" aria-hidden="true" />
               <span>{{ $t('applications.regenerateAction') }}</span>
-            </button>
-          </div>
-        </div>
+            </UiButton>
+            <UiButton class="delete-btn" variant="danger" size="sm" @click="deleteApplication(app.id)">
+              <Trash2 :size="14" aria-hidden="true" />
+              <span>{{ $t('common.delete') }}</span>
+            </UiButton>
+          </footer>
+        </article>
 
 
         <div
@@ -76,17 +125,18 @@
           class="sentinel-row"
           aria-hidden="true"
         ></div>
-        <button
+        <UiButton
           v-if="showLoadMore"
-          type="button"
           class="load-more-btn"
+          variant="secondary"
           @click="requestMore"
-        >{{ $t('applications.loadMore') }}</button>
+        >{{ $t('applications.loadMore') }}</UiButton>
       </div>
 
       <EmptyState
         v-if="!loading && !listError && applications.length === 0"
         type="applications"
+        :eyebrow="$t('applications.emptyEyebrow')"
         :title="$t('applications.noApplications')"
         :description="$t('applications.emptyDescription')"
       />
@@ -116,7 +166,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { Pencil, RefreshCw, Trash2 } from '@lucide/vue'
+import { Pencil, Plus, RefreshCw, Trash2 } from '@lucide/vue'
 import LoadingSpinner from '@/components/LoadingSpinner.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import Layout from '@/components/Layout.vue'
@@ -124,6 +174,9 @@ import ApplicationIcon from '@/components/ApplicationIcon.vue'
 import CreateApplicationModal from '@/components/CreateApplicationModal.vue'
 import RegeneratedTokenModal from '@/components/RegeneratedTokenModal.vue'
 import EditApplicationModal from '@/components/EditApplicationModal.vue'
+import UiBadge from '@/components/ui/UiBadge.vue'
+import UiButton from '@/components/ui/UiButton.vue'
+import UiPageHeader from '@/components/ui/UiPageHeader.vue'
 import { applicationApi } from '@/services/api'
 import { authService, clientTokenStorageKey, parseAppTokenStorageKey } from '@/services/auth'
 import { showError, showSuccess } from '@/utils/errorHandler'
@@ -133,7 +186,7 @@ import { derivePublicForm } from '@/utils/enhancedToken'
 import { useConfirmDialog } from '@/composables/useConfirmDialog'
 import { formatDate } from '@/utils/datetime'
 import { useElevatedAction, isElevationCancelled, ElevationCancelledError } from '@/composables/useElevatedAction'
-import { getPriorityLevel } from '@/utils/priority'
+import { getPriorityLevel, getPriorityLabel } from '@/utils/priority'
 import type { Application } from '@/types'
 
 const { t } = useI18n()
@@ -211,6 +264,21 @@ const isRegenerating = (): boolean => regeneratingIds.size > 0 || regeneratedTok
 
 const navigateToDetail = (appId: number) => {
   router.push(`/applications/${appId}`)
+}
+
+
+const stripeTone = (priority: number | undefined) => {
+  const tones = ['info', 'neutral', 'warning', 'danger']
+  return tones[getPriorityLevel(priority ?? 0)]
+}
+
+
+
+
+
+const hasLocalToken = (appId: number): boolean => {
+  const state = tokenStates.get(appId)
+  return state?.kind === 'legacy' || state?.kind === 'valid'
 }
 
 
@@ -763,52 +831,35 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-.applications {
 
+
+.banner {
+  margin: 0 0 var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line-1);
+  border-left-width: 3px;
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
 }
 
-.page-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 2rem;
-}
-
-.page-title {
-  font-size: 2rem;
-  font-weight: bold;
-  color: var(--color-text-primary);
-  margin: 0;
-}
-
-.create-btn {
-  padding: 0.5rem 1rem;
-  background-color: var(--color-success);
-  color: var(--color-text-inverse);
-  border: none;
-  border-radius: 0.375rem;
-  cursor: pointer;
-  transition: var(--transition-interactive);
-}
-
-.create-btn:hover {
-  background-color: var(--color-success-hover);
+.banner-danger {
+  background-color: var(--tone-danger-bg);
+  border-left-color: var(--tone-danger);
+  color: var(--tone-danger-text);
 }
 
 .loading-container {
-  text-align: center;
-  color: var(--color-text-tertiary);
-  padding: 3rem;
-  font-size: 1rem;
+  display: flex;
+  justify-content: center;
+  padding: var(--space-8);
 }
 
 .applications-grid {
   display: grid;
-
-
-  grid-template-columns: repeat(auto-fit, minmax(360px, 380px));
-  justify-content: center;
-  gap: 1.5rem;
+  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  gap: var(--space-4);
+  align-items: stretch;
 }
 
 
@@ -820,214 +871,120 @@ onBeforeUnmount(() => {
 .load-more-btn {
   grid-column: 1 / -1;
   justify-self: center;
-  padding: 0.5rem 1.25rem;
-  background-color: var(--color-bg-hover);
-  color: var(--color-text-primary);
-  border: 1px solid var(--color-border-primary);
-  border-radius: 0.375rem;
-  cursor: pointer;
-  font-size: 0.875rem;
-  transition: var(--transition-interactive);
 }
 
-.load-more-btn:hover {
-  background-color: var(--color-primary);
-  color: var(--color-text-inverse);
-}
 
 .app-card {
-  background: var(--color-bg-primary);
-  padding: 1.5rem;
-  border-radius: 0.75rem;
-  box-shadow: var(--shadow-sm);
   display: flex;
   flex-direction: column;
-  gap: 1rem;
   transition: var(--transition-interactive);
 }
 
 .app-card:hover {
-  transform: translateY(-2px);
   box-shadow: var(--shadow-md);
 }
 
-.app-clickable-area {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-  cursor: pointer;
-  flex: 1;
-}
-
-.app-header {
-  display: flex;
+.app-card-head {
   align-items: center;
-  gap: 1rem;
+  gap: var(--space-4);
 }
 
 .app-icon-container {
   flex-shrink: 0;
 }
 
-.app-title-container {
+.app-card-text {
   flex: 1;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.app-title-container h3 {
-  font-size: 1.125rem;
-  font-weight: 600;
-  color: var(--color-text-primary);
-  margin: 0;
-}
-
-.app-priority {
-  padding: 0.25rem 0.5rem;
-  border-radius: 0.25rem;
-  font-size: 0.75rem;
-  font-weight: 500;
-}
-
-.priority-0 { background: var(--color-info-bg); color: var(--color-info); }
-.priority-1 { background: var(--color-bg-hover); color: var(--color-text-secondary); }
-.priority-2 { background: var(--color-warning-bg); color: var(--color-priority-high-text); }
-.priority-3 { background: var(--color-priority-emergency-bg); color: var(--color-priority-emergency-text); }
-
-
-.app-intro {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
+  cursor: pointer;
 }
 
 .app-description {
-  color: var(--color-text-secondary);
-  font-size: 0.875rem;
-  line-height: 1.5;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  line-height: var(--leading-normal);
+}
+
+.app-card-meta {
+  flex: 1;
+  padding: var(--space-4) var(--space-5);
+  cursor: pointer;
+}
+
+
+.meta-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3) var(--space-5);
   margin: 0;
 }
 
-.app-info {
+.meta-item {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: 2px;
+  min-width: 0;
 }
 
-.regenerate-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  align-self: flex-start;
-  padding: 0.375rem 0.75rem;
-  background-color: var(--color-warning);
-  color: var(--color-text-inverse);
-  border: none;
-  border-radius: 0.375rem;
-  cursor: pointer;
-  font-size: 0.875rem;
-  transition: var(--transition-interactive);
+.meta-list dt {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--ink-3);
 }
 
-.regenerate-btn:hover:not(:disabled) {
-  background-color: var(--color-warning-hover);
-}
-
-.regenerate-btn:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-.app-last-ping {
-  font-size: 0.75rem;
-  color: var(--color-text-muted);
+.meta-list dd {
   margin: 0;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--text-xs);
+  color: var(--ink-1);
+  word-break: break-word;
 }
+
+.app-priority {
+  display: inline-block;
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-pill);
+  font-family: var(--font-display);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.priority-0 { background: var(--color-priority-low-bg); color: var(--color-priority-low-text); }
+.priority-1 { background: var(--color-priority-normal-bg); color: var(--color-priority-normal-text); }
+.priority-2 { background: var(--color-priority-high-bg); color: var(--color-priority-high-text); }
+.priority-3 { background: var(--color-priority-emergency-bg); color: var(--color-priority-emergency-text); }
+
 
 .app-actions {
-  display: flex;
-  gap: 0.375rem;
-  flex-wrap: nowrap;
+  justify-content: stretch;
+  gap: var(--space-2);
 }
 
-
-.app-actions button {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
+.app-actions :deep(.btn) {
+  flex: 1;
   min-width: 0;
-  padding: 0.375rem 0.5rem;
-  color: var(--color-text-inverse);
-  border: none;
-  border-radius: 0.375rem;
-  cursor: pointer;
-  font-size: 0.875rem;
-  transition: var(--transition-interactive);
+  padding: 0 var(--space-2);
 }
 
-.app-actions button span {
-  white-space: nowrap;
+.app-actions :deep(.btn span) {
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-.edit-btn {
-  background-color: var(--color-primary);
-}
-
-.edit-btn:hover {
-  background-color: var(--color-primary-hover);
-}
-
-.delete-btn {
-  background-color: var(--color-error);
-}
-
-.delete-btn:hover {
-  background-color: var(--color-error-hover);
-}
-
-
-.regenerate-btn:focus-visible,
-.load-more-btn:focus-visible,
-.app-actions button:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 2px;
+  white-space: nowrap;
 }
 
 @media (max-width: 768px) {
-  .page-header {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 1rem;
-  }
-
   .applications-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  .app-header {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0.5rem;
+  .meta-list {
+    grid-template-columns: minmax(0, 1fr);
   }
-
-  .app-actions {
-    justify-content: stretch;
-  }
-
-  .app-actions button {
-    flex: 1;
-  }
-}
-
-.error-message {
-  background-color: var(--color-error-bg);
-  color: var(--color-error);
-  padding: 1rem;
-  border-radius: 0.375rem;
-  margin-bottom: 1rem;
-  border: 1px solid var(--color-error);
 }
 </style>

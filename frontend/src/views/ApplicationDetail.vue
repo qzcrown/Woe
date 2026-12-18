@@ -6,163 +6,197 @@
       </div>
 
       <div v-else-if="error" class="error-container">
-        <div class="error-message">
-          <h3>{{ t('applicationDetail.errorTitle') }}</h3>
-          <p>{{ error }}</p>
-          <button @click="loadApplication(appId)" class="retry-btn">{{ t('applicationDetail.retry') }}</button>
+        <div class="card card-stripe-danger error-message">
+          <h3 class="card-title">{{ t('applicationDetail.errorTitle') }}</h3>
+          <p class="card-subtitle">{{ error }}</p>
+          <UiButton class="retry-btn" variant="secondary" @click="loadApplication(appId)">
+            {{ t('applicationDetail.retry') }}
+          </UiButton>
         </div>
       </div>
 
       <div v-else-if="application" class="application-content">
-        <div class="application-header">
-          <div class="app-icon-large">
-            <ApplicationIcon
-              :name="application.name"
-              :image="application.image"
-              size="large"
-              :show-upload-overlay="true"
-              :show-delete-button="true"
-              @upload="uploadIcon"
-              @delete="deleteIcon"
-            />
-          </div>
+        <UiPageHeader :eyebrow="t('applicationDetail.eyebrow')">
+          <template #default>
+            <span class="app-name">{{ application.name }}</span>
+          </template>
+          <template #actions>
+            <UiButton class="edit-btn" variant="secondary" @click="showEditModal = true">
+              <Pencil :size="14" aria-hidden="true" />
+              <span>{{ t('applicationDetail.editApplication') }}</span>
+            </UiButton>
+            <UiButton
+              class="regenerate-btn"
+              variant="secondary"
+              :disabled="isRegenerating"
+              @click="confirmRegenerateToken"
+            >
+              <RefreshCw :size="14" aria-hidden="true" />
+              <span>{{ t('applicationDetail.regenerateToken') }}</span>
+            </UiButton>
+          </template>
+        </UiPageHeader>
 
-          <div class="app-info">
-            <h1 class="app-name">{{ application.name }}</h1>
-
-
-            <div class="app-intro">
-              <p class="app-description">{{ application.description || t('applicationDetail.noDescription') }}</p>
-            </div>
-
-            <div class="app-meta">
-              <div class="meta-item">
-                <span class="meta-label">{{ t('applicationDetail.appId') }}</span>
-                <span class="meta-value">{{ application.id }}</span>
-              </div>
-
-              <div class="meta-item">
-                <span class="meta-label">{{ t('applicationDetail.defaultPriority') }}</span>
-                <span class="meta-value priority-badge" :class="`priority-${getPriorityLevel(application.defaultPriority ?? 0)}`">
-                  {{ getPriorityLabel(application.defaultPriority ?? 0, t) }}
-                </span>
-              </div>
-
-              <div class="meta-item">
-                <span class="meta-label">{{ t('applicationDetail.lastUsed') }}</span>
-                <span class="meta-value">{{ formatDate(application.lastUsed || '') || t('common.never') }}</span>
-              </div>
-
-              <div class="meta-item">
-                <span class="meta-label">{{ t('applicationDetail.internal') }}</span>
-                <span class="meta-value">{{ application.internal ? t('common.yes') : t('common.no') }}</span>
-              </div>
-            </div>
-
-            <div class="app-actions">
-              <button @click="showEditModal = true" class="edit-btn">
-                <Pencil :size="14" aria-hidden="true" />
-                <span>{{ t('applicationDetail.editApplication') }}</span>
-              </button>
-              <button @click="confirmDelete" class="delete-btn">
-                <Trash2 :size="14" aria-hidden="true" />
-                <span>{{ t('applicationDetail.deleteApplication') }}</span>
-              </button>
-              <button
-                type="button"
-                class="regenerate-btn"
-                :disabled="isRegenerating"
-                @click="confirmRegenerateToken"
-              >
-                <RefreshCw :size="14" aria-hidden="true" />
-                <span>{{ t('applicationDetail.regenerateToken') }}</span>
-              </button>
-            </div>
-          </div>
+        <div class="back-row">
+          <RouterLink to="/applications" class="back-link">
+            <ArrowLeft :size="12" aria-hidden="true" />
+            <span>{{ t('applicationDetail.backToApplications') }}</span>
+          </RouterLink>
         </div>
 
-        <div class="application-sections">
 
-
-          <div v-if="hasDisplayableToken" class="section">
-            <h2 class="section-title">{{ t('applicationDetail.tokenTitle') }}</h2>
-            <div class="token-container">
-              <div class="token-display">
-                <code :class="{ 'token-hidden': !tokenVisible }">{{ displayToken }}</code>
-                <button
-                  type="button"
-                  class="token-toggle-btn"
-                  :title="tokenVisible ? t('applicationDetail.hideToken') : t('applicationDetail.showToken')"
-                  :aria-label="tokenVisible ? t('applicationDetail.hideToken') : t('applicationDetail.showToken')"
-                  @click="toggleTokenVisibility"
-                >
-                  <EyeOff v-if="tokenVisible" :size="18" aria-hidden="true" />
-                  <Eye v-else :size="18" aria-hidden="true" />
-                </button>
-                <button
-                  type="button"
-                  class="token-copy-btn"
-                  :title="t('applications.copyToken')"
-                  :aria-label="t('applications.copyToken')"
-                  @click="copyToken"
-                >
-                  <Check v-if="copied" :size="16" aria-hidden="true" />
-                  <Copy v-else :size="16" aria-hidden="true" />
-                </button>
-              </div>
-            </div>
-            <p class="token-description">
-              {{ t('applicationDetail.tokenDescription') }}
-            </p>
-          </div>
-
-
-          <div class="section">
-            <div class="section-header">
-              <h2 class="section-title">{{ t('applicationDetail.recentMessages') }}</h2>
-              <router-link :to="`/messages?appId=${application.id}`" class="view-all-btn">
-                {{ t('applicationDetail.viewAllMessages') }}
-              </router-link>
-            </div>
-
-            <div v-if="messagesLoading" class="loading-container">
-              <LoadingSpinner :text="t('applicationDetail.loadingMessages')" />
-            </div>
-
-            <div v-else-if="messages.length === 0" class="empty-messages">
-              <EmptyState
-                type="messages"
-                :title="t('applicationDetail.noMessagesTitle')"
-                :description="t('applicationDetail.noMessagesDescription')"
-                size="small"
+        <UiCard
+          :title="t('applicationDetail.basicTitle')"
+          :subtitle="t('applicationDetail.basicDescription')"
+          stripe="accent"
+          ticket
+        >
+          <div class="dossier">
+            <div class="app-icon-large">
+              <ApplicationIcon
+                :name="application.name"
+                :image="application.image"
+                size="large"
+                :show-upload-overlay="true"
+                :show-delete-button="true"
+                @upload="uploadIcon"
+                @delete="deleteIcon"
               />
             </div>
 
-            <div v-else class="messages-list">
-              <div v-for="message in messages" :key="message.id" class="message-item">
-                <div class="message-header">
-                  <h4 class="message-title">{{ message.title || t('applicationDetail.noTitle') }}</h4>
-                  <span class="message-time" :title="formatDateTime(message.date)">{{ formatRelativeTime(message.date) }}</span>
-                </div>
-                <p class="message-content">{{ message.message }}</p>
-                <div class="message-priority" :class="`priority-${getPriorityLevel(message.priority ?? 1)}`">
-                  {{ getPriorityLabel(message.priority, t) }}
-                </div>
-              </div>
+            <div class="dossier-text">
+              <p class="app-description">{{ application.description || t('applicationDetail.noDescription') }}</p>
 
-              <div v-if="hasMoreMessages" class="load-more-container">
-                <button
-                  @click="loadMoreMessages"
-                  :disabled="loadingMoreMessages"
-                  class="load-more-btn"
-                >
-                  <LoadingSpinner v-if="loadingMoreMessages" size="small" variant="dots" />
-                  <span v-else>{{ t('applicationDetail.loadMore') }}</span>
-                </button>
-              </div>
+              <dl class="meta-list">
+                <div class="meta-item">
+                  <dt>{{ t('applicationDetail.appId') }}</dt>
+                  <dd>{{ application.id }}</dd>
+                </div>
+
+                <div class="meta-item">
+                  <dt>{{ t('applicationDetail.defaultPriority') }}</dt>
+                  <dd>
+                    <span class="app-priority" :class="`priority-${getPriorityLevel(application.defaultPriority ?? 0)}`">
+                      {{ getPriorityLabel(application.defaultPriority ?? 0, t) }}
+                    </span>
+                  </dd>
+                </div>
+
+                <div class="meta-item">
+                  <dt>{{ t('applicationDetail.lastUsed') }}</dt>
+                  <dd>{{ formatDate(application.lastUsed || '') || t('common.never') }}</dd>
+                </div>
+
+                <div class="meta-item">
+                  <dt>{{ t('applicationDetail.internal') }}</dt>
+                  <dd>{{ application.internal ? t('common.yes') : t('common.no') }}</dd>
+                </div>
+              </dl>
             </div>
           </div>
-        </div>
+        </UiCard>
+
+
+
+
+        <UiCard
+          v-if="hasDisplayableToken"
+          :title="t('applicationDetail.tokenTitle')"
+          :subtitle="t('applicationDetail.tokenDescription')"
+          stripe="info"
+          ticket
+        >
+          <div class="token-display">
+            <code :class="{ 'token-hidden': !tokenVisible }">{{ displayToken }}</code>
+            <UiIconButton
+              class="token-toggle-btn"
+              size="sm"
+              :label="tokenVisible ? t('applicationDetail.hideToken') : t('applicationDetail.showToken')"
+              :title="tokenVisible ? t('applicationDetail.hideToken') : t('applicationDetail.showToken')"
+              @click="toggleTokenVisibility"
+            >
+              <EyeOff v-if="tokenVisible" :size="16" aria-hidden="true" />
+              <Eye v-else :size="16" aria-hidden="true" />
+            </UiIconButton>
+            <UiIconButton
+              class="token-copy-btn"
+              size="sm"
+              :label="t('applications.copyToken')"
+              :title="t('applications.copyToken')"
+              @click="copyToken"
+            >
+              <Check v-if="copied" :size="16" aria-hidden="true" />
+              <Copy v-else :size="16" aria-hidden="true" />
+            </UiIconButton>
+          </div>
+          <p class="token-hint">{{ t('applicationDetail.tokenOnceHint') }}</p>
+        </UiCard>
+
+
+        <UiSection :title="t('applicationDetail.recentMessages')">
+          <template #actions>
+            <RouterLink :to="`/messages?appId=${application.id}`" class="btn btn-ghost btn-sm view-all-btn">
+              {{ t('applicationDetail.viewAllMessages') }}
+            </RouterLink>
+          </template>
+
+          <div v-if="messagesLoading" class="loading-container">
+            <LoadingSpinner :text="t('applicationDetail.loadingMessages')" />
+          </div>
+
+          <div v-else-if="messages.length === 0" class="empty-messages">
+            <EmptyState
+              type="messages"
+              :title="t('applicationDetail.noMessagesTitle')"
+              :description="t('applicationDetail.noMessagesDescription')"
+              size="small"
+            />
+          </div>
+
+          <div v-else class="messages-list">
+            <article
+              v-for="message in messages"
+              :key="message.id"
+              class="card message-item"
+              :class="`card-stripe-${stripeTone(message.priority)}`"
+            >
+              <div class="message-header">
+                <h4 class="message-title">{{ message.title || t('applicationDetail.noTitle') }}</h4>
+                <span class="message-time" :title="formatDateTime(message.date)">{{ formatRelativeTime(message.date) }}</span>
+              </div>
+              <p class="message-content">{{ message.message }}</p>
+              <span class="message-priority" :class="`priority-${getPriorityLevel(message.priority ?? 1)}`">
+                {{ getPriorityLabel(message.priority, t) }}
+              </span>
+            </article>
+
+            <div v-if="hasMoreMessages" class="load-more-container">
+              <UiButton
+                class="load-more-btn"
+                variant="secondary"
+                :disabled="loadingMoreMessages"
+                @click="loadMoreMessages"
+              >
+                <LoadingSpinner v-if="loadingMoreMessages" class="btn-spinner" size="small" variant="dots" />
+                <span v-else>{{ t('applicationDetail.loadMore') }}</span>
+              </UiButton>
+            </div>
+          </div>
+        </UiSection>
+
+
+        <UiSection :title="t('applicationDetail.dangerTitle')" :description="t('applicationDetail.dangerDescription')">
+          <div class="card card-stripe-danger danger-card">
+            <div class="danger-text">
+              <h3 class="card-title">{{ t('applicationDetail.deleteApplication') }}</h3>
+              <p class="card-subtitle">{{ t('applications.deleteConfirmWithName', { name: application.name }) }}</p>
+            </div>
+            <UiButton class="delete-btn" variant="danger" @click="confirmDelete">
+              <Trash2 :size="14" aria-hidden="true" />
+              <span>{{ t('applicationDetail.deleteApplication') }}</span>
+            </UiButton>
+          </div>
+        </UiSection>
       </div>
 
 
@@ -179,14 +213,19 @@
 <script setup lang="ts">
 import { getPriorityLevel, getPriorityLabel } from '@/utils/priority'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { Check, Copy, Eye, EyeOff, Pencil, RefreshCw, Trash2 } from '@lucide/vue'
+import { ArrowLeft, Check, Copy, Eye, EyeOff, Pencil, RefreshCw, Trash2 } from '@lucide/vue'
 import Layout from '@/components/Layout.vue'
 import ApplicationIcon from '@/components/ApplicationIcon.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import LoadingSpinner from '@/components/LoadingSpinner.vue'
 import EditApplicationModal from '@/components/EditApplicationModal.vue'
+import UiButton from '@/components/ui/UiButton.vue'
+import UiCard from '@/components/ui/UiCard.vue'
+import UiIconButton from '@/components/ui/UiIconButton.vue'
+import UiPageHeader from '@/components/ui/UiPageHeader.vue'
+import UiSection from '@/components/ui/UiSection.vue'
 import { applicationApi } from '@/services/api'
 import { authService, clientTokenStorageKey, parseAppTokenStorageKey } from '@/services/auth'
 import { showSuccess, showError } from '@/utils/errorHandler'
@@ -274,6 +313,12 @@ const regeneratingAppId = ref<number | null>(null)
 const isRegenerating = computed(() => regeneratingAppId.value === appId.value)
 
 
+
+
+const stripeTone = (priority: number | undefined) => {
+  const tones = ['info', 'neutral', 'warning', 'danger']
+  return tones[getPriorityLevel(priority ?? 1)]
+}
 
 
 
@@ -940,424 +985,279 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
+
 .application-detail {
-  max-width: 1000px;
-  margin: 0 auto;
-}
-
-.loading-container {
-  display: flex;
-  justify-content: center;
-  padding: 3rem;
-}
-
-.error-container {
-  padding: 2rem;
-}
-
-.error-message {
-  background: var(--color-error-bg);
-  border: 1px solid var(--color-priority-emergency-bg);
-  border-radius: 0.5rem;
-  padding: 1.5rem;
-  text-align: center;
-  max-width: 500px;
-  margin: 0 auto;
-}
-
-.error-message h3 {
-  color: var(--color-error-text);
-  margin-bottom: 0.5rem;
-}
-
-.error-message p {
-  color: var(--color-priority-emergency-text);
-  margin-bottom: 1rem;
-}
-
-.retry-btn {
-  background-color: var(--color-primary);
-  color: var(--color-text-inverse);
-  border: none;
-  border-radius: 0.375rem;
-  padding: 0.5rem 1rem;
-  cursor: pointer;
+  min-width: 0;
 }
 
 .application-content {
   display: flex;
   flex-direction: column;
-  gap: 2rem;
+  gap: var(--space-6);
 }
 
-.application-header {
+
+.application-content :deep(.section) {
+  margin-bottom: 0;
+}
+
+.loading-container {
   display: flex;
-  gap: 2rem;
-  padding: 1.5rem;
-  background: var(--color-bg-primary);
-  border-radius: 0.75rem;
-  box-shadow: var(--shadow-sm);
+  justify-content: center;
+  padding: var(--space-8);
+}
+
+
+.error-container {
+  display: flex;
+  justify-content: center;
+  padding: var(--space-6);
+}
+
+.error-message {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  width: 100%;
+  max-width: 520px;
+  padding: var(--space-5);
+}
+
+
+.back-row {
+  margin-top: calc(var(--space-6) * -1);
+}
+
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-family: var(--font-display);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--ink-3);
+  text-decoration: none;
+  transition: var(--transition-interactive);
+}
+
+.back-link:hover {
+  color: var(--ink-1);
+}
+
+
+.dossier {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-5);
 }
 
 .app-icon-large {
   flex-shrink: 0;
 }
 
-.app-info {
+.dossier-text {
   flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 1rem;
-}
-
-.app-name {
-  font-size: 1.875rem;
-  font-weight: 700;
-  color: var(--color-text-primary);
-  margin: 0;
-}
-
-
-.app-intro {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
+  gap: var(--space-4);
 }
 
 .app-description {
-  color: var(--color-text-tertiary);
-  font-size: 1rem;
-  line-height: 1.5;
   margin: 0;
+  font-family: var(--font-body);
+  font-size: var(--text-base);
+  line-height: var(--leading-normal);
+  color: var(--ink-2);
 }
 
-.app-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1rem;
+
+.meta-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: var(--space-3) var(--space-5);
+  margin: 0;
+  padding-top: var(--space-4);
+  border-top: 1px dashed var(--line-2);
 }
 
 .meta-item {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
-  min-width: 150px;
+  gap: 2px;
+  min-width: 0;
 }
 
-.meta-label {
-  font-size: 0.875rem;
-  color: var(--color-text-tertiary);
+.meta-list dt {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.meta-list dd {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--text-xs);
+  color: var(--ink-1);
+  word-break: break-word;
+}
+
+.app-priority {
+  display: inline-block;
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-pill);
+  font-family: var(--font-display);
+  font-size: var(--text-xs);
   font-weight: 500;
+  line-height: 1.4;
+  white-space: nowrap;
 }
 
-.meta-value {
-  font-size: 0.875rem;
-  color: var(--color-text-primary);
-  font-weight: 600;
-}
-
-.priority-badge {
-  padding: 0.25rem 0.5rem;
-  border-radius: 0.25rem;
-  font-size: 0.75rem;
-  font-weight: 500;
-}
-
-.priority-0 { background: var(--color-info-bg); color: var(--color-info); }
-.priority-1 { background: var(--color-bg-hover); color: var(--color-text-secondary); }
-.priority-2 { background: var(--color-warning-bg); color: var(--color-priority-high-text); }
+.priority-0 { background: var(--color-priority-low-bg); color: var(--color-priority-low-text); }
+.priority-1 { background: var(--color-priority-normal-bg); color: var(--color-priority-normal-text); }
+.priority-2 { background: var(--color-priority-high-bg); color: var(--color-priority-high-text); }
 .priority-3 { background: var(--color-priority-emergency-bg); color: var(--color-priority-emergency-text); }
 
-.app-actions {
-  display: flex;
-  gap: 0.75rem;
-  flex-wrap: wrap;
-}
-
-.edit-btn, .delete-btn, .regenerate-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  padding: 0.5rem 1rem;
-  border: none;
-  border-radius: 0.375rem;
-  cursor: pointer;
-  font-size: 0.875rem;
-  font-weight: 500;
-  transition: var(--transition-interactive);
-}
-
-.regenerate-btn {
-  align-self: flex-start;
-  white-space: nowrap;
-  background-color: var(--color-warning);
-  color: var(--color-text-inverse);
-}
-
-.regenerate-btn:hover:not(:disabled) {
-  background-color: var(--color-warning-hover);
-}
-
-.regenerate-btn:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-.edit-btn {
-  background-color: var(--color-primary);
-  color: var(--color-text-inverse);
-}
-
-.edit-btn:hover {
-  background-color: var(--color-primary-hover);
-}
-
-.delete-btn {
-  background-color: var(--color-error);
-  color: var(--color-text-inverse);
-}
-
-.delete-btn:hover {
-  background-color: var(--color-error-hover);
-}
-
-.application-sections {
-  display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
-}
-
-.section {
-  background: var(--color-bg-primary);
-  border-radius: 0.75rem;
-  box-shadow: var(--shadow-sm);
-  overflow: hidden;
-}
-
-.section-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 1.5rem 1.5rem 0;
-}
-
-.section-title {
-  font-size: 1.25rem;
-  font-weight: 600;
-  color: var(--color-text-primary);
-  margin: 0;
-  padding: 0 1.5rem;
-  padding-bottom: 1rem;
-  border-bottom: 1px solid var(--color-border-primary);
-}
-
-
-.section > .section-title {
-  padding-top: 1.5rem;
-}
-
-.view-all-btn {
-  color: var(--color-primary);
-  text-decoration: none;
-  font-size: 0.875rem;
-  font-weight: 500;
-  padding: 0.5rem 1rem;
-  border-radius: 0.375rem;
-  transition: var(--transition-interactive);
-}
-
-.view-all-btn:hover {
-  background-color: var(--color-primary-light);
-}
-
-.token-container {
-  padding: 1.5rem;
-}
 
 .token-display {
   display: flex;
   align-items: center;
-  background: var(--color-bg-hover);
-  border: 1px solid var(--color-border-secondary);
-  border-radius: 0.5rem;
-  padding: 0.75rem;
-  margin-bottom: 1rem;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--line-1);
+  border-radius: var(--radius-sm);
+  background-color: var(--paper-sunken);
 }
 
 .token-display code {
-  font-family: 'Courier New', monospace;
-  font-size: 0.875rem;
-  color: var(--color-text-primary);
-  background: transparent;
   flex: 1;
+  min-width: 0;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+  color: var(--ink-1);
+  background: transparent;
+  user-select: all;
   word-break: break-all;
 }
 
 .token-hidden {
   letter-spacing: 2px;
+  user-select: none;
 }
 
-.token-copy-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  margin-left: 0.25rem;
-  background: transparent;
-  color: var(--color-text-secondary);
-  border: 1px solid var(--color-border-secondary);
-  border-radius: 0.375rem;
-  padding: 0.375rem;
-  cursor: pointer;
-  transition: var(--transition-interactive);
+.token-hint {
+  margin: var(--space-3) 0 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line-1);
+  border-left: 3px solid var(--tone-warning);
+  border-radius: var(--radius-sm);
+  background-color: var(--tone-warning-bg);
+  font-family: var(--font-body);
+  font-size: var(--text-xs);
+  line-height: var(--leading-normal);
+  color: var(--tone-warning-text);
 }
 
-.token-copy-btn:hover {
-  background-color: var(--color-border-secondary);
-  color: var(--color-text-primary);
-}
 
-.token-toggle-btn {
-  background: none;
-  border: none;
-  color: var(--color-text-tertiary);
-  cursor: pointer;
-  padding: 0.25rem;
-  border-radius: 0.25rem;
-  margin-left: 0.5rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.token-toggle-btn:hover {
-  background-color: var(--color-border-secondary);
-}
-
-.token-description {
-  color: var(--color-text-tertiary);
-  font-size: 0.875rem;
-  margin: 0;
-
-  padding: 0 1.5rem 1.5rem;
+.view-all-btn {
+  text-decoration: none;
 }
 
 .messages-list {
-  padding: 0 1.5rem 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
 }
 
 .message-item {
-  padding: 1rem;
-  border: 1px solid var(--color-border-primary);
-  border-radius: 0.5rem;
-  margin-bottom: 1rem;
+  padding: var(--space-4) var(--space-5);
 }
 
 .message-header {
   display: flex;
+  align-items: baseline;
   justify-content: space-between;
-  align-items: center;
-  margin-bottom: 0.5rem;
+  gap: var(--space-3);
+  margin-bottom: var(--space-2);
 }
 
 .message-title {
-  font-size: 1rem;
-  font-weight: 600;
-  color: var(--color-text-primary);
   margin: 0;
+  min-width: 0;
+  font-size: var(--text-base);
+  font-weight: 600;
+  line-height: var(--leading-snug);
+  color: var(--ink-1);
 }
 
 .message-time {
-  font-size: 0.75rem;
-  color: var(--color-text-tertiary);
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--text-xs);
+  color: var(--ink-3);
 }
 
 .message-content {
-  color: var(--color-text-secondary);
-  font-size: 0.875rem;
-  line-height: 1.5;
-  margin-bottom: 0.5rem;
+  margin: 0 0 var(--space-3);
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  line-height: var(--leading-relaxed);
+  color: var(--ink-2);
 }
 
 .message-priority {
   display: inline-block;
-  padding: 0.25rem 0.5rem;
-  border-radius: 0.25rem;
-  font-size: 0.75rem;
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-pill);
+  font-family: var(--font-display);
+  font-size: var(--text-xs);
   font-weight: 500;
+  line-height: 1.4;
+  white-space: nowrap;
 }
 
 .empty-messages {
-  padding: 2rem 1.5rem;
+  padding: var(--space-2) 0;
 }
 
 .load-more-container {
   display: flex;
   justify-content: center;
-  padding: 1rem 1.5rem;
+  padding: var(--space-2);
 }
 
-.load-more-btn {
+
+.danger-card {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  padding: 0.5rem 1.5rem;
-  background-color: var(--color-bg-hover);
-  color: var(--color-text-secondary);
-  border: 1px solid var(--color-border-secondary);
-  border-radius: 0.375rem;
-  cursor: pointer;
-  font-size: 0.875rem;
-  transition: var(--transition-interactive);
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-5);
 }
 
-.load-more-btn:hover:not(:disabled) {
-  background-color: var(--color-bg-active);
+.danger-text {
+  min-width: 0;
 }
-
-.load-more-btn:disabled {
-  opacity: 0.7;
-  cursor: not-allowed;
-}
-
-
-.edit-btn:focus-visible,
-.delete-btn:focus-visible,
-.regenerate-btn:focus-visible,
-.token-copy-btn:focus-visible,
-.token-toggle-btn:focus-visible,
-.retry-btn:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 2px;
-}
-
 
 @media (max-width: 768px) {
-  .application-header {
+  .dossier {
     flex-direction: column;
-    gap: 1rem;
   }
 
-  .app-meta {
-    flex-direction: column;
-    gap: 0.75rem;
-  }
-
-  .meta-item {
-    min-width: auto;
-  }
-
-  .app-actions {
-    justify-content: stretch;
-  }
-
-  .app-actions button {
-    flex: 1;
-  }
-
-  .section-header {
+  .danger-card {
     flex-direction: column;
     align-items: flex-start;
-    gap: 0.5rem;
+  }
+
+  .danger-card :deep(.btn) {
+    width: 100%;
   }
 }
 </style>
