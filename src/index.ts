@@ -26,6 +26,9 @@ const backendPrefixes = [
   "/message",
 
 
+  "/mcp",
+
+
 
 
   "/admin/quotas",

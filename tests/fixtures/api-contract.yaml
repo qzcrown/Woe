@@ -63,7 +63,7 @@ info:
     precision and strict text binding); implemented routes are not a claim
     of full behavioral compatibility.
 
-  version: 1.3.8
+  version: 1.3.10
   contact:
     name: Woe API Support
   license:
@@ -1374,6 +1374,98 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+
+  /mcp:
+    post:
+      tags:
+        - system
+      summary: Model Context Protocol endpoint (gotify-compatible)
+      description: >-
+        MCP streamable HTTP endpoint in gotify v3.2.0+ stateless JSON mode
+        (no sessions, no SSE): POST carries a single JSON-RPC 2.0 message and
+        returns a JSON-RPC response; notifications (no id member) return an
+        empty 202; malformed JSON returns 400 with a -32700 parse error;
+        requests must send Content-Type application/json (415) and an Accept
+        header containing both application/json and text/event-stream (400),
+        and an MCP-Protocol-Version header, when present and below 2026-07-28,
+        must be one of the supported legacy versions (2025-11-25, 2025-06-18,
+        2025-03-26, 2024-11-05; otherwise 400 with the upstream five-version
+        supported list in the message), following go-sdk v1.9.0 stateless mode
+        for legacy protocol versions; headers at or above 2026-07-28 pass
+        header validation per the upstream condition, but the 2026-07-28
+        server/discover protocol is not implemented (modern SDK clients fall
+        back to legacy initialize). Transport-level rejections (Content-Type,
+        Accept, protocol-version header, 4 MiB body limit, 405 method) use
+        plain-text bodies matching go-sdk net/http http.Error. Legacy
+        initialize negotiation echoes a requested supported version or falls
+        back to 2025-11-25; a missing params member returns plain-text 400
+        "invalid request: missing required \"params\"" while params null or
+        non-object returns a JSON-RPC error with code 0 and the upstream
+        handling message; ping and logging/setLevel are accepted;
+        authentication is checked before the method check, and non-POST
+        methods with a valid application token return 405 with Allow: POST.
+        Exposes exactly one tool, send_message (message required; title,
+        priority, markdown, click_url, big_image_url optional), which creates
+        the message through the same pipeline as POST /message (validation,
+        quotas, plugin jobs, push outbox; title defaults to the application
+        name and priority to the application default). Extras mapping follows
+        gotify: markdown to client::display, click_url/big_image_url to
+        client::notification. Requires an application token (Bearer,
+        ?token=, or X-Gotify-Key): a client token, an unknown token, or a
+        missing token returns 401, and valid user (Basic) authentication
+        returns 403 with gotify's exact RequireApplicationToken middleware
+        messages. While the deployment maintenance
+        gate (system_state enqueue_write_gate) is paused, returns 503 before
+        authentication. The endpoint is enabled by default and only mounted
+        at the root path (no /api/v1/mcp), matching gotify.
+      operationId: postMcp
+      security:
+        - AppToken: []
+      responses:
+        '200':
+          description: >-
+            JSON-RPC response envelope (initialize handshake, ping,
+            logging/setLevel, tools/list, tools/call result; tool-level
+            failures are reported inside the result as content with isError
+            true)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  jsonrpc:
+                    type: string
+                    example: '2.0'
+                  id:
+                    description: Request id echoed back
+                  result:
+                    type: object
+                    description: >-
+                      Method result; for tools/call a text content item
+                      ("Message sent (id N).") on success
+                  error:
+                    type: object
+                    description: Present only for JSON-RPC protocol errors
+        '202':
+          description: JSON-RPC notification accepted (empty body)
+        '400':
+          description: >-
+            Plain-text HTTP 400 for missing/invalid Accept media types,
+            unsupported MCP-Protocol-Version header, or initialize missing the
+            params member; malformed JSON returns JSON-RPC -32700; invalid
+            JSON-RPC envelope or batch returns JSON-RPC -32600
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '413':
+          description: Request body exceeds 4 MiB (plain-text body)
+        '415':
+          description: Content-Type must be application/json (plain-text body)
+        '500':
+          description: Internal server error (generic message, details only in server logs)
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
 
   /message:
     get:

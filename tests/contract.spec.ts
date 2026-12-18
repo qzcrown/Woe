@@ -30,6 +30,7 @@ export const expected: Endpoint[] = [
   { path: '/image/{filename}', methods: ['GET'] },
   { path: '/init/admin', methods: ['POST'] },
   { path: '/init/status', methods: ['GET'] },
+  { path: '/mcp', methods: ['POST'] },
   { path: '/message', methods: ['DELETE', 'GET', 'POST'] },
   { path: '/message/{id}', methods: ['DELETE', 'GET'] },
   { path: '/message/{id}/jobs', methods: ['GET', 'POST'] },
@@ -99,6 +100,13 @@ describe('API contract', () => {
     expect(readDocumentedResponses('/message/{id}', 'get')).toEqual(
       expect.arrayContaining(['200', '400', '401', '404'])
     )
+  })
+
+  test('docs/api.yaml documents gotify MCP auth semantics for POST /mcp', () => {
+    expect(readDocumentedResponses('/mcp', 'post')).toEqual([
+      '200', '202', '400', '401', '403', '413', '415', '500', '503'
+    ])
+    expect(readOperation('/mcp', 'post').security).toEqual([{ AppToken: [] }])
   })
 
   test('docs/api.yaml documents 409 for PUT /client/{id}/push-state', () => {

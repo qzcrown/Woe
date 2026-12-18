@@ -20,6 +20,7 @@ import { user } from "./routes/user.ts";
 import { application } from "./routes/application.ts";
 import { client } from "./routes/client.ts";
 import { message } from "./routes/message.ts";
+import { mcp } from "./routes/mcp.ts";
 import { messageJobs } from "./routes/messageJobs.ts";
 import { adminQuotas } from "./routes/adminQuotas.ts";
 import { plugin } from "./routes/plugin.ts";
@@ -101,6 +102,8 @@ app.route("/client", client);
 app.route("/message", message);
 
 app.route("/message", messageJobs);
+
+app.route("/mcp", mcp);
 app.route("/admin/quotas", adminQuotas);
 app.route("/plugin", plugin);
 app.route("/stream", stream);

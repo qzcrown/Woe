@@ -144,7 +144,7 @@ test('a package conflicting with core ownership fails with core named as an owne
 
   assert.throws(
     () => projectManifests({ rootDir, packages, target: 'export' }),
-    /root\.dependencies\.hono.*core.*\^4\.11\.4.*hot-hono.*\^5\.0\.0/s
+    /root\.dependencies\.hono.*core.*\^4\.13\.27.*hot-hono.*\^5\.0\.0/s
   )
 })
 

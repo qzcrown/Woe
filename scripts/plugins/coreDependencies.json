@@ -6,7 +6,7 @@
       "crypto-js": "^4.2.0",
       "drizzle-orm": "^0.45.0",
       "file-type": "^21.3.0",
-      "hono": "^4.11.4",
+      "hono": "^4.13.27",
       "yaml": "^2.7.0"
     },
     "devDependencies": {
